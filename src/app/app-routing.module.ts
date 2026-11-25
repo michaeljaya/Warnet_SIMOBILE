@@ -59,7 +59,15 @@ const routes: Routes = [
   {
     path: 'produkedit',
     loadChildren: () => import('./produkedit/produkedit.module').then( m => m.ProdukeditPageModule)
+  },  {
+    path: 'cabang',
+    loadChildren: () => import('./cabang/cabang.module').then( m => m.CabangPageModule)
+  },
+  {
+    path: 'offline',
+    loadChildren: () => import('./offline/offline.module').then( m => m.OfflinePageModule)
   }
+
 
 ];
 
