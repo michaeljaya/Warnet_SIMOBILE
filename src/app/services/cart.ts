@@ -8,66 +8,112 @@ export interface CartItem {
 
 @Service()
 export class CartService {
-
-  //Array keranjang belanja
+  // key Local Storage untuk menyimpan keranjang yang belum checkout
+  private readonly STORAGE_KEY = 'simobile_cart';
   cart: CartItem[] = [];
 
-  //Ambil semua item di keranjang
-  getCart(): CartItem[] {
+  // langsung muat keranjang dari Local Storage saat aplikasi dibuka
+  constructor() {
+    this.muatDariLocalStorage();
+  }
+
+  // baca JSON array keranjang dari Local Storage
+  private muatDariLocalStorage() {
+    try {
+      const saved = localStorage.getItem(this.STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          this.cart = parsed;
+        }
+      }
+    } catch (e) {
+      this.cart = [];
+    }
+  }
+
+  // simpan setiap perubahan keranjang ke Local Storage
+  private simpanKeLocalStorage() {
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.cart));
+  }
+
+  ambilKeranjang(): CartItem[] {
     return this.cart;
   }
 
-  //tambah produk ke keranjang
-  tambahKeranjang(product: Product) {
-    let sudahAda = false;
+  // ambil jumlah item tertentu yang sudah berada di keranjang
+  ambilQtyDiKeranjang(productId: number): number {
+    for (let i = 0; i < this.cart.length; i++) {
+      if (this.cart[i].product.id === productId) {
+        return this.cart[i].quantity;
+      }
+    }
+    return 0;
+  }
 
+  // hitung stok tersisa tanpa merusak angka stok asli yang datang dari REST API
+  ambilSisaStok(product: Product): number {
+    return Math.max(0, product.stock - this.ambilQtyDiKeranjang(product.id));
+  }
+
+  tambahKeranjang(product: Product) {
+    // cek batas stok berdasarkan API dikurangi isi keranjang
+    if (this.ambilSisaStok(product) <= 0) {
+      return;
+    }
+
+    let sudahAda = false;
     for (let i = 0; i < this.cart.length; i++) {
       if (this.cart[i].product.id === product.id) {
         this.cart[i].quantity += 1;
+        this.cart[i].product = { ...product };
         sudahAda = true;
         break;
       }
     }
 
-    if (sudahAda === false) {
-      this.cart.push({ product: product, quantity: 1 });
+    if (!sudahAda) {
+      this.cart.push({ product: { ...product }, quantity: 1 });
     }
 
-    product.stock -= 1;
+    this.simpanKeLocalStorage(); // persist ke Local Storage
   }
 
-  //hapus item dari keranjang dan kembalikan stok
-  removeFromCart(productId: number) {
-    let indexYangDihapus = -1;
-
-    //Cari index barang yang mau dihapus
+  // helper pengurangan qty yang konsisten menyimpan ke Local Storage
+  kurangiQtyKeranjang(productId: number) {
     for (let i = 0; i < this.cart.length; i++) {
       if (this.cart[i].product.id === productId) {
-        //Kembalikan stoknya
-        this.cart[i].product.stock += this.cart[i].quantity;
-        indexYangDihapus = i;
+        if (this.cart[i].quantity > 1) {
+          this.cart[i].quantity -= 1;
+          this.simpanKeLocalStorage();
+        } else {
+          this.hapusDariKeranjang(productId);
+        }
         break;
       }
     }
-    if (indexYangDihapus !== -1) {
-      this.cart.splice(indexYangDihapus, 1);
-    }
   }
 
-  //hitung total harga seluruh keranjang
-  getTotal(): number {
-    let totalHarga = 0;
-
+  hapusDariKeranjang(productId: number) {
     for (let i = 0; i < this.cart.length; i++) {
-      const item = this.cart[i];
-      totalHarga = totalHarga + (item.product.sellPrice * item.quantity);
+      if (this.cart[i].product.id === productId) {
+        this.cart.splice(i, 1);
+        break;
+      }
     }
+    this.simpanKeLocalStorage(); // perbarui Local Storage setelah item dihapus
+  }
 
+  hitungTotal(): number {
+    let totalHarga = 0;
+    for (let i = 0; i < this.cart.length; i++) {
+      totalHarga += this.cart[i].product.sellPrice * this.cart[i].quantity;
+    }
     return totalHarga;
   }
 
-  //kosongkan keranjang setelah checkout
-  clearCart() {
+  kosongkanKeranjang() {
     this.cart.length = 0;
+    localStorage.removeItem(this.STORAGE_KEY); // hapus data keranjang di Local Storage setelah checkout
   }
 }

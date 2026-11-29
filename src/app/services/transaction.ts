@@ -1,44 +1,124 @@
-import { Service } from '@angular/core';
-import { CartItem } from './cart';  
+import { Service, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { CartItem } from './cart';
+import { Dexieservice } from './dexie';
+
+// model interface sesuai struktur Nested JSON dari transactions.php
+export interface CustomerInfo {
+  name: string;
+  phone: string;
+  address: string;
+}
+
+export interface BranchInfo {
+  id: number;
+  name: string;
+}
+
+export interface TransactionDetailItem {
+  productId: number;
+  productName: string;
+  category: string;
+  sellPrice: number;
+  quantity: number;
+  subtotal: number;
+  image: string;
+}
 
 export interface Transaction {
   id: number;
-  items: CartItem[];
+  transactionCode: string;
+  date: string;
   total: number;
-  date: Date;
+  paymentMethod: string;
+  customer: CustomerInfo;
+  branch: BranchInfo;
+  items: TransactionDetailItem[];
 }
 
 @Service()
 export class TransactionService {
+  // inject HttpClient & Dexieservice
+  private readonly http = inject(HttpClient);
+  private readonly dexie = inject(Dexieservice);
+  private readonly baseUrl = environment.apiUrl;
 
-  transactions: Transaction[] = [];
-
-  addTransaction(items: CartItem[], total: number) {
-    const tx: Transaction = {
-      id: this.transactions.length + 1,
-      items: items.map(i => ({ product: { ...i.product }, quantity: i.quantity })),
-      total: total,
-      date: new Date()
-    };
-    this.transactions.push(tx);
+  // GET riwayat transaksi Nested JSON dari server
+  ambilSemuaTransaksi(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/transactions.php`);
   }
 
-  getTransactions(): Transaction[] {
-    return this.transactions;
+  // ambil transaksi beserta cache offline di IndexedDB
+  async ambilTransaksiDenganCache(): Promise<{ transactions: Transaction[]; fromCache: boolean; errorMsg: string }> {
+    try {
+      const res: any = await firstValueFrom(this.ambilSemuaTransaksi());
+      if (res && res.result === 'success' && Array.isArray(res.data)) {
+        const txs: Transaction[] = res.data;
+        await this.dexie.simpanCacheTransaksi(txs);
+        return { transactions: txs, fromCache: false, errorMsg: '' };
+      }
+      throw new Error(res?.message || 'Gagal memuat riwayat transaksi.');
+    } catch (err) {
+      const cached = await this.dexie.ambilCacheTransaksi();
+      if (cached.length > 0) {
+        return {
+          transactions: cached,
+          fromCache: true,
+          errorMsg: 'Mode Offline: Menampilkan riwayat transaksi tersimpan terakhir.'
+        };
+      }
+      return {
+        transactions: [],
+        fromCache: true,
+        errorMsg: 'Tidak dapat memuat riwayat transaksi dari server.'
+      };
+    }
   }
 
-  getTodayTransactions(): Transaction[] {
+  // POST checkout transaksi baru beserta data pelanggan, cabang, dan item ke MySQL
+  tambahTransaksi(
+    branchId: number,
+    customer: CustomerInfo,
+    paymentMethod: string,
+    items: CartItem[]
+  ): Observable<any> {
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
+    body.set('branch_id', branchId.toString());
+    body.set('customer_name', customer.name);
+    body.set('customer_phone', customer.phone);
+    body.set('customer_address', customer.address);
+    body.set('payment_method', paymentMethod);
+
+    const payloadItems = items.map(i => ({
+      product_id: i.product.id,
+      quantity: i.quantity
+    }));
+    body.set('items', JSON.stringify(payloadItems));
+
+    return this.http.post(`${this.baseUrl}/new_transaction.php`, body.toString(), { headers });
+  }
+
+  // filter transaksi hari ini dari array hasil API
+  saringTransaksiHariIni(allTx: Transaction[]): Transaction[] {
     const today = new Date();
-    return this.transactions.filter(t => {
+    return allTx.filter(t => {
       const d = new Date(t.date);
       return d.getDate() === today.getDate() &&
-             d.getMonth() === today.getMonth() &&
-             d.getFullYear() === today.getFullYear();
+        d.getMonth() === today.getMonth() &&
+        d.getFullYear() === today.getFullYear();
     });
   }
 
-  // Menghitung total uang masuk hari ini
-  getTodayTotal(): number {
-    return this.getTodayTransactions().reduce((sum, t) => sum + t.total, 0);
+  // hitung total pendapatan hari ini dari transaksi yang sudah difilter
+  hitungTotalHariIni(allTx: Transaction[]): number {
+    const todayTx = this.saringTransaksiHariIni(allTx);
+    let total = 0;
+    for (let i = 0; i < todayTx.length; i++) {
+      total += Number(todayTx[i].total);
+    }
+    return total;
   }
 }
