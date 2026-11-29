@@ -36,6 +36,8 @@
 @import "@ionic/angular/css/palettes/dark.class.css"; 
 /* @import "@ionic/angular/css/palettes/dark.system.css"; */
 
+@import "leaflet/dist/leaflet.css";
+
 /* Untuk animasi Fade In */
 .fade-in {
   animation: fadeIn 0.8s ease-in-out;
@@ -51,5 +53,38 @@
 @keyframes slideUp {
   from { transform: translateY(50px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
+}
+
+/* tampilan Splash Screen saat aplikasi baru dibuka */
+.splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background-color: #2e7d32;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.splash-logo {
+  width: 96px;
+  height: 96px;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 10px;
+  margin-bottom: 16px;
+  object-fit: contain;
+}
+
+/* preferensi pengurangan gerak perangkat */
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .slide-up {
+    animation: none;
+  }
 }
 

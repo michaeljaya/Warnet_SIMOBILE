@@ -1,4 +1,12 @@
 <ion-app>
+  <!-- Splash Screen Overlay saat aplikasi pertama kali dijalankan -->
+  <div *ngIf="showSplash" class="splash-overlay">
+    <img src="assets/icon/favicon.png" alt="Logo SIMOBILE" class="splash-logo" />
+    <h1 style="margin: 0; font-size: 24px; font-weight: bold;">SIMOBILE</h1>
+    <p style="margin: 6px 0 20px 0; font-size: 14px; color: #e8f5e9;">Toko Makmur Jaya</p>
+    <ion-spinner name="crescent" color="light"></ion-spinner>
+  </div>
+
   <ion-menu auto-hide="true" contentId="main-content">
     <ion-header>
       <ion-toolbar color="primary">
@@ -32,6 +40,13 @@
             <ion-icon name="receipt" slot="start"></ion-icon>
             <ion-label>Riwayat Transaksi</ion-label>
           </ion-item>
+
+          <!-- menu menuju Peta Cabang Leaflet -->
+          <ion-item routerLink="/cabang">
+            <ion-icon name="map" slot="start" color="primary"></ion-icon>
+            <ion-label>Lokasi Cabang</ion-label>
+          </ion-item>
+
           <ion-list-header>
             <ion-label color="medium" style="font-size: 13px; font-weight: bold;">Lainnya</ion-label>
           </ion-list-header>
@@ -42,6 +57,12 @@
           <ion-item routerLink="/tentang">
             <ion-icon name="information-circle" slot="start"></ion-icon>
             <ion-label>Tentang Aplikasi</ion-label>
+          </ion-item>
+
+          <!-- menu status offline/online menuju halaman fallback -->
+          <ion-item routerLink="/offline">
+            <ion-icon [name]="isOffline ? 'cloud-offline' : 'cloud-done'" slot="start" [color]="isOffline ? 'warning' : 'success'"></ion-icon>
+            <ion-label>{{ isOffline ? 'Status: Offline' : 'Status: Online' }}</ion-label>
           </ion-item>
         </ion-menu-toggle>
       </ion-list>

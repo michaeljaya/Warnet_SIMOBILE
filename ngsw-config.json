@@ -10,6 +10,7 @@
           "/favicon.ico",
           "/index.csr.html",
           "/index.html",
+          "/offline.html",
           "/manifest.webmanifest",
           "/*.css",
           "/*.js"
@@ -18,12 +19,31 @@
     },
     {
       "name": "assets",
-      "installMode": "lazy",
+      "installMode": "prefetch",
       "updateMode": "prefetch",
       "resources": {
         "files": [
+          "/assets/**",
+          "/icons/**",
+          "/svg/**",
           "/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
         ]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "simobile-api-cache",
+      "urls": [
+        "https://ubaya.fun/hybrid/**/products.php*",
+        "https://ubaya.fun/hybrid/**/branches.php*",
+        "https://ubaya.fun/hybrid/**/transactions.php*"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 50,
+        "maxAge": "7d",
+        "timeout": "4s"
       }
     }
   ]

@@ -2,8 +2,11 @@
 // `ng build` replaces `environment.ts` with `environment.prod.ts`.
 // The list of file replacements can be found in `angular.json`.
 
+
+//konfigurasi URL server PHP REST API untuk development
 export const environment = {
-  production: false
+  production: false,
+  apiUrl: 'https://ubaya.fun/hybrid/160424096/warnet_simobile'
 };
 
 /*
