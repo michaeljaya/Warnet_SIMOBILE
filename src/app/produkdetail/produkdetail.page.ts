@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AlertController, LoadingController } from '@ionic/angular/lazy';
 import { ProductService, Product } from '../services/product';
 import { CartService } from '../services/cart';
 
@@ -12,53 +13,141 @@ import { CartService } from '../services/cart';
 export class ProdukdetailPage implements OnInit {
   product: Product | undefined;
 
+  isLoading: boolean = false;
+  isOfflineCache: boolean = false;
+  errorMessage: string = '';
+  requestedId: string = '';
+
   constructor(
-    private route: ActivatedRoute, 
-    private productService: ProductService, 
-    private cartService: CartService
+    private route: ActivatedRoute,
+    private router: Router,
+    private productService: ProductService,
+    private cartService: CartService,
+    private cdr: ChangeDetectorRef,
+    private alertCtrl: AlertController,
+    private loadingCtrl: LoadingController
   ) { }
 
   ngOnInit() {
     this.route.params.subscribe(params => {
-      const id = Number(params['id']);
-      this.product = this.productService.produkId(id);
+      this.requestedId = params['id'] || '';
+      this.muatDetail(this.requestedId);
     });
   }
 
+  ionViewWillEnter() {
+    if (this.requestedId) {
+      this.muatDetail(this.requestedId);
+    }
+  }
+
+  async muatDetail(rawId: string) {
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.product = undefined;
+    this.cdr.markForCheck();
+
+    const id = Number(rawId);
+    if (!rawId || isNaN(id) || id <= 0) {
+      this.isLoading = false;
+      this.errorMessage = `Parameter ID "${rawId}" tidak valid. Gunakan angka ID produk yang benar.`;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const hasil = await this.productService.ambilProdukDetailDenganCache(id);
+    this.product = hasil.product;
+    this.isOfflineCache = hasil.fromCache;
+    if (!this.product) {
+      this.errorMessage = hasil.errorMsg || `Produk dengan ID #${id} tidak ditemukan.`;
+    } else if (hasil.fromCache) {
+      this.errorMessage = hasil.errorMsg;
+    }
+
+    this.isLoading = false;
+    this.cdr.detectChanges();
+  }
+
+  sisaStok(): number {
+    if (!this.product) return 0;
+    return this.cartService.ambilSisaStok(this.product);
+  }
+
   tambahKeKeranjang() {
-    if (this.product && this.product.stock > 0) {
+    if (this.product && this.sisaStok() > 0) {
       this.cartService.tambahKeranjang(this.product);
     }
   }
 
   dapatkanQtyKeranjang(): number {
     if (!this.product) return 0;
-    const item = this.cartService.getCart().find(c => c.product.id === this.product!.id);
-    return item ? item.quantity : 0;
+    return this.cartService.ambilQtyDiKeranjang(this.product.id);
   }
 
   kurangiQtyKeranjang() {
     if (!this.product) return;
-    const item = this.cartService.getCart().find(c => c.product.id === this.product!.id);
-    if (item) {
-      if (item.quantity > 1) {
-        item.quantity -= 1;
-        this.product.stock += 1; // Kembalikan 1 stok 
-      } else {
-        this.cartService.removeFromCart(this.product.id);
-      }
-    }
+    this.cartService.kurangiQtyKeranjang(this.product.id);
   }
 
   get totalCartItems(): number {
     let total = 0;
-    const keranjang = this.cartService.getCart();
-
+    const keranjang = this.cartService.ambilKeranjang();
     for (let i = 0; i < keranjang.length; i++) {
-      const item = keranjang[i];
-      total = total + item.quantity;
+      total += keranjang[i].quantity;
     }
-
     return total;
+  }
+
+  async konfirmasiHapus() {
+    if (!this.product) return;
+    const target = this.product;
+
+    const alertKonfirmasi = await this.alertCtrl.create({
+      header: 'Hapus Produk',
+      message: `Yakin ingin menghapus "${target.name}" secara permanen dari server?`,
+      buttons: [
+        { text: 'Batal', role: 'cancel' },
+        {
+          text: 'Ya, Hapus',
+          role: 'destructive',
+          handler: async () => {
+            const loading = await this.loadingCtrl.create({ message: 'Menghapus produk...' });
+            await loading.present();
+
+            this.productService.hapusProduk(target.id).subscribe({
+              next: async (res: any) => {
+                await loading.dismiss();
+                if (res && res.result === 'success') {
+                  this.cartService.hapusDariKeranjang(target.id);
+                  const ok = await this.alertCtrl.create({
+                    header: 'Berhasil',
+                    message: 'Produk berhasil dihapus dari database.',
+                    buttons: [{ text: 'OK', handler: () => this.router.navigate(['/produk']) }]
+                  });
+                  await ok.present();
+                } else {
+                  const fail = await this.alertCtrl.create({
+                    header: 'Gagal',
+                    message: res?.message || 'Gagal menghapus produk.',
+                    buttons: ['OK']
+                  });
+                  await fail.present();
+                }
+              },
+              error: async () => {
+                await loading.dismiss();
+                const errAlert = await this.alertCtrl.create({
+                  header: 'Koneksi Gagal',
+                  message: 'Tidak dapat menghapus produk saat offline atau server tidak terjangkau.',
+                  buttons: ['OK']
+                });
+                await errAlert.present();
+              }
+            });
+          }
+        }
+      ]
+    });
+    await alertKonfirmasi.present();
   }
 }
