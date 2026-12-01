@@ -18,8 +18,40 @@
       </ion-item>
 
       <ion-item>
+        <ion-label position="stacked">Sumber Foto Produk</ion-label>
+        <ion-radio-group [(ngModel)]="imageType" style="display: flex; gap: 20px; padding: 8px 0;">
+          <ion-radio value="URL" justify="start" labelPlacement="end">Link URL</ion-radio>
+          <ion-radio value="Camera" justify="start" labelPlacement="end">Kamera / Galeri</ion-radio>
+        </ion-radio-group>
+      </ion-item>
+
+      <ion-item *ngIf="imageType === 'URL'">
         <ion-input label="Link Gambar" labelPlacement="stacked" [(ngModel)]="gambar" type="url"
           placeholder="https://example.com/gambar.jpg"></ion-input>
+      </ion-item>
+      <ion-item *ngIf="imageType === 'URL' && gambar">
+        <img [src]="gambar" alt="Preview URL" style="max-width: 220px; max-height: 160px; margin: 8px auto; object-fit: contain;" />
+      </ion-item>
+
+      <ion-item *ngIf="imageType === 'Camera'">
+        <div style="width: 100%; padding: 8px 0;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <ion-button size="small" color="primary" (click)="ambilFoto('camera')">
+              <ion-icon name="camera-outline" slot="start"></ion-icon>
+              Ambil Foto Kamera
+            </ion-button>
+            <ion-button size="small" fill="outline" color="primary" (click)="ambilFoto('gallery')">
+              <ion-icon name="images-outline" slot="start"></ion-icon>
+              Pilih Galeri
+            </ion-button>
+          </div>
+          <p *ngIf="cameraError" style="color: var(--ion-color-danger); font-size: 13px; margin: 8px 0 0 0;">
+            {{ cameraError }}
+          </p>
+        </div>
+      </ion-item>
+      <ion-item *ngIf="imageType === 'Camera' && base64">
+        <img [src]="base64" alt="Preview Foto Kamera" style="max-width: 220px; max-height: 160px; margin: 8px auto; object-fit: contain;" />
       </ion-item>
 
       <ion-item>
@@ -59,12 +91,9 @@
     </ion-list>
 
     <div style="padding: 15px 0;">
-      <ion-button id="btnSimpan" (click)="simpanProduk()" [disabled]="!formValid" expand="block" color="primary">
+      <ion-button (click)="simpanProduk()" [disabled]="!formValid || isSaving" expand="block" color="primary">
         Simpan Produk
       </ion-button>
-
-      <ion-alert trigger="btnSimpan" header="Berhasil" message="Produk berhasil ditambah!"
-        [buttons]="alertButtons"></ion-alert>
     </div>
   </div>
 </ion-content>
