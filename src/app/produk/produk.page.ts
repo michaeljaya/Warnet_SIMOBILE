@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core'; 
+import { Subscription } from 'rxjs'; 
 import { ProductService, Product } from '../services/product';
 import { CartService } from '../services/cart';
 
@@ -8,23 +9,60 @@ import { CartService } from '../services/cart';
   styleUrls: ['./produk.page.scss'],
   standalone: false,
 })
-export class ProdukPage implements OnInit {
+export class ProdukPage implements OnInit, OnDestroy {
 
-  //two way binding
   cariProduk: string = '';
   kategoriDipilih: string = 'Semua';
   semuaProduk: Product[] = [];
 
+  isLoading: boolean = false;
+  isOfflineCache: boolean = false;
+  errorMessage: string = '';
+  lastSyncTime: string = '';
+
+  private onlineSub: Subscription | undefined;
+
   constructor(
     private productService: ProductService,
-    private cartService: CartService
+    private cartService: CartService,
+    private cdr: ChangeDetectorRef 
   ) { }
 
   ngOnInit() {
-    this.semuaProduk = this.productService.ambilProduk();
+    this.onlineSub = this.productService.isOnline$.subscribe(online => {
+      if (online && this.isOfflineCache) {
+        this.muatProduk();
+      }
+    });
   }
 
-  //Setiap kali user mengetik, daftar langsung berubah
+  ionViewWillEnter() {
+    this.muatProduk();
+  }
+
+  ngOnDestroy() {
+    if (this.onlineSub) {
+      this.onlineSub.unsubscribe();
+    }
+  }
+
+  async muatProduk() {
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+
+    const hasil = await this.productService.ambilProdukDenganCache();
+    this.semuaProduk = hasil.products;
+    this.isOfflineCache = hasil.fromCache;
+    this.errorMessage = hasil.errorMsg;
+
+    const savedSync = localStorage.getItem('simobile_last_sync');
+    this.lastSyncTime = savedSync ? savedSync : '';
+
+    this.isLoading = false;
+    this.cdr.detectChanges();
+  }
+
   get filterProduk(): Product[] {
     let filter = this.semuaProduk;
 
@@ -32,7 +70,6 @@ export class ProdukPage implements OnInit {
       filter = filter.filter(p => p.category === this.kategoriDipilih);
     }
 
-    //Filter Pencarian (Nama Barang)
     if (this.cariProduk) {
       filter = filter.filter(p =>
         p.name.toLowerCase().includes(this.cariProduk.toLowerCase())
@@ -42,56 +79,30 @@ export class ProdukPage implements OnInit {
     return filter;
   }
 
-  //ChunkArray untuk memecah array 1D menjadi array 2D
-  chunkArray(arr: any[], chunkSize: number): any[][] {
-    const result = [];
-    for (let i = 0; i < arr.length; i += chunkSize) {
-      result.push(arr.slice(i, i + chunkSize));
-    }
-    return result;
-  }
-
-  //Method hapus produk 
-  deleteProduct(id: number) {
-    this.productService.hapusProduk(id);
-    this.semuaProduk = this.productService.ambilProduk();
-  }
-
   tambahKeKeranjang(product: Product) {
-    if (product.stock > 0) {
+    if (this.sisaStok(product) > 0) {
       this.cartService.tambahKeranjang(product);
     }
   }
 
-  //Mengambil jumlah produk ini di dalam keranjang
   dapatkanQtyKeranjang(product: Product): number {
-    const item = this.cartService.getCart().find(c => c.product.id === product.id);
-    return item ? item.quantity : 0;
+    return this.cartService.ambilQtyDiKeranjang(product.id); 
   }
 
-  //Mengurangi jumlah di keranjang
+  sisaStok(product: Product): number {
+    return this.cartService.ambilSisaStok(product);
+  }
+
   kurangiQtyKeranjang(product: Product) {
-    const item = this.cartService.getCart().find(c => c.product.id === product.id);
-    if (item) {
-      if (item.quantity > 1) {
-        item.quantity -= 1;
-        product.stock += 1; // Kembalikan 1 stok
-      } else {
-        this.cartService.removeFromCart(product.id);
-      }
-    }
+    this.cartService.kurangiQtyKeranjang(product.id); 
   }
 
-  //Mendapatkan total seluruh barang di keranjang
   get totalCartItems(): number {
     let total = 0;
-    const keranjang = this.cartService.getCart();
-
+    const keranjang = this.cartService.ambilKeranjang();
     for (let i = 0; i < keranjang.length; i++) {
-      const item = keranjang[i];
-      total = total + item.quantity;
+      total += keranjang[i].quantity;
     }
-
     return total;
   }
 }

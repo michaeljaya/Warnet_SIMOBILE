@@ -8,15 +8,16 @@
     <ion-title>Daftar Produk</ion-title>
 
     <ion-buttons slot="end">
-      <ion-button routerLink="/produkform" color="light" fill="outline" shape="round"
-        style="margin-right: 10px; border-radius: 8px;">
+      <ion-button routerLink="/produkform" color="light" fill="outline" shape="round" aria-label="Tambah produk baru"
+        style="margin-right: 6px; border-radius: 8px;">
         <ion-icon name="add" slot="icon-only"></ion-icon>
       </ion-button>
 
       <ion-button routerLink="/tabs/transaksi" color="light" fill="outline" shape="round"
-        style="margin-right: 10px; border-radius: 8px;">
-        <ion-icon name="cart"></ion-icon> 
-        <ion-badge *ngIf="totalCartItems > 0" color="danger" style="margin-left: 6px; font-size: 11px; padding: 4px 6px; border-radius: 12px;">
+        aria-label="Buka keranjang belanja" style="margin-right: 10px; border-radius: 8px;">
+        <ion-icon name="cart"></ion-icon>
+        <ion-badge *ngIf="totalCartItems > 0" color="danger"
+          style="margin-left: 6px; font-size: 11px; padding: 4px 6px; border-radius: 12px;">
           {{ totalCartItems }}
         </ion-badge>
       </ion-button>
@@ -40,38 +41,78 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  <ion-grid class="fade-in">
+ 
+  <ion-card *ngIf="isOfflineCache && semuaProduk.length > 0" color="warning" style="margin: 0 0 12px 0;">
+    <ion-card-content
+      style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <ion-icon name="cloud-offline-outline" style="font-size: 22px;"></ion-icon>
+        <div style="font-size: 12px;">
+          <b>Mode Offline (Cache IndexedDB)</b>
+          <div *ngIf="lastSyncTime">Sinkron terakhir: {{ lastSyncTime | date:'dd/MM/yyyy HH:mm' }}</div>
+        </div>
+      </div>
+      <ion-button size="small" fill="outline" color="dark" (click)="muatProduk()">Sinkronkan</ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <div *ngIf="isLoading" class="ion-text-center ion-padding" style="margin-top: 30px;">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p style="color: var(--ion-color-medium); font-size: 14px;">Mengambil daftar produk terbaru...</p>
+  </div>
+
+  <div *ngIf="!isLoading && errorMessage && semuaProduk.length === 0" class="ion-text-center" style="margin-top: 40px;">
+    <ion-icon name="alert-circle-outline" color="danger" style="font-size: 64px;"></ion-icon>
+    <h3>Gagal Memuat Produk</h3>
+    <p style="color: var(--ion-color-medium); font-size: 14px;">{{ errorMessage }}</p>
+    <ion-button color="primary" (click)="muatProduk()">
+      <ion-icon name="refresh" slot="start"></ion-icon>
+      Coba Lagi
+    </ion-button>
+  </div>
+
+  <div *ngIf="!isLoading && semuaProduk.length > 0 && filterProduk.length === 0" class="ion-text-center"
+    style="margin-top: 40px;">
+    <ion-icon name="search-outline" color="medium" style="font-size: 56px;"></ion-icon>
+    <p style="color: var(--ion-color-medium);">Tidak ada produk yang cocok dengan filter "{{ cariProduk ||
+      kategoriDipilih }}".</p>
+  </div>
+
+  <ion-grid *ngIf="!isLoading && filterProduk.length > 0" class="fade-in">
     <ion-row>
       <ion-col size="6" size-md="3" *ngFor="let p of filterProduk">
         <ion-card>
-          <img alt="{{ p.name }}" src="{{ p.image ? p.image : 'assets/placeholder.svg' }}" (error)="p.image = ''"
-            style="width: 100%; aspect-ratio: 4/3; object-fit: contain; padding: 10px; max-height: 200px;" />
+          <img alt="{{ p.name }}" [src]="p.image ? p.image : 'assets/placeholder.svg'" (error)="p.image = ''"
+            style="width: 100%; aspect-ratio: 4/3; object-fit: contain; padding: 10px; max-height: 150px;" />
           <ion-card-header>
             <ion-card-title style="font-size:14px;">{{ p.name }}</ion-card-title>
             <ion-card-subtitle>Rp {{ p.sellPrice | number }}</ion-card-subtitle>
           </ion-card-header>
           <ion-card-content>
-            <ion-chip [color]="p.stock > 0 ? 'success' : 'danger'" style="margin:0; font-weight: bold;">
-              <ion-label style="color: var(--ion-text-success);">{{ p.stock > 0 ? 'Stok: ' + p.stock : 'Habis' }}</ion-label>
+            <ion-chip [color]="sisaStok(p) > 0 ? 'success' : 'danger'" [outline]="sisaStok(p) > 0"
+              style="margin:0; font-weight: bold;">
+              <ion-label style="color: var(--ion-text-color);">{{ sisaStok(p) > 0 ? 'Stok: ' + sisaStok(p) : 'Habis'
+                }}</ion-label>
             </ion-chip>
           </ion-card-content>
 
-          <div style="padding: 0 5px 8px 5px;">
-            <ion-button fill="outline" expand="block" size="small" color="primary" routerLink="/produkdetail/{{ p.id }}"
-              style="margin: 0 0 5px 0;">
+          <div style="padding: 0 8px 10px 8px;">
+            <ion-button fill="outline" expand="block" size="small" color="primary"
+              [routerLink]="['/produkdetail', p.id]" style="margin: 0 0 6px 0;">
               Detail
             </ion-button>
 
-            <ion-button *ngIf="dapatkanQtyKeranjang(p) === 0" expand="block" size="small" [color]="p.stock > 0 ? 'primary' : 'danger'"
-              (click)="tambahKeKeranjang(p)" [disabled]="p.stock === 0" style="margin:0;">
-              + Keranjang
+            <ion-button *ngIf="dapatkanQtyKeranjang(p) === 0" expand="block" size="small"
+              [color]="sisaStok(p) > 0 ? 'primary' : 'danger'" (click)="tambahKeKeranjang(p)"
+              [disabled]="sisaStok(p) === 0" style="margin:0;">
+              {{ sisaStok(p) > 0 ? '+ Keranjang' : 'Stok Habis' }}
             </ion-button>
 
             <div *ngIf="dapatkanQtyKeranjang(p) > 0"
               style="display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--ion-color-success); border-radius: 4px; height: 32px;">
 
               <ion-button fill="clear" color="success" size="small" (click)="kurangiQtyKeranjang(p)"
-                style="margin:0; width: 45px; --padding-start:0; --padding-end:0;">
+                aria-label="Kurangi jumlah" style="margin:0; width: 45px; --padding-start:0; --padding-end:0;">
                 <ion-icon name="remove"></ion-icon>
               </ion-button>
 
@@ -80,7 +121,8 @@
               </span>
 
               <ion-button fill="clear" color="success" size="small" (click)="tambahKeKeranjang(p)"
-                [disabled]="p.stock === 0" style="margin:0; width: 45px; --padding-start:0; --padding-end:0;">
+                [disabled]="sisaStok(p) === 0" aria-label="Tambah jumlah"
+                style="margin:0; width: 45px; --padding-start:0; --padding-end:0;">
                 <ion-icon name="add"></ion-icon>
               </ion-button>
             </div>
