@@ -1,5 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AlertController, LoadingController } from '@ionic/angular/lazy';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { ProductService } from '../services/product';
 
 @Component({
@@ -9,7 +11,6 @@ import { ProductService } from '../services/product';
   standalone: false,
 })
 export class ProdukeditPage implements OnInit {
-  //Variabel form edit
   editNama: string = '';
   editGambar: string = '';
   editKategori: string = '';
@@ -19,32 +20,19 @@ export class ProdukeditPage implements OnInit {
   editDeskripsi: string = '';
   editId: number = 0;
 
-  public alertButtons = [{
-    text: 'OK',
-    handler: () => {
-      this.router.navigate(['/produk']);
-    }
-  }];
+  imageType: string = 'URL';
+  base64: string = '';
+  cameraError: string = '';
+  isLoading: boolean = false;
+  produkDitemukan: boolean = false;
+  errorMessage: string = '';
 
-  //Getter untuk pengecekan validasi
-  get namaValid(): boolean {
-    return this.editNama.length >= 3;
-  }
-  get kategoriValid(): boolean {
-    return this.editKategori.length > 0;
-  }
-  get hargaBeliValid(): boolean {
-    return this.editHargaBeli > 0;
-  }
-  get hargaJualValid(): boolean {
-    return this.editHargaJual > 0;
-  }
-  get stokValid(): boolean {
-    return this.editStok >= 0;
-  }
-  get deskripsiValid(): boolean {
-    return this.editDeskripsi.length > 0;
-  }
+  get namaValid(): boolean { return this.editNama.trim().length >= 3; }
+  get kategoriValid(): boolean { return this.editKategori.length > 0; }
+  get hargaBeliValid(): boolean { return this.editHargaBeli > 0; }
+  get hargaJualValid(): boolean { return this.editHargaJual > 0; }
+  get stokValid(): boolean { return this.editStok >= 0; }
+  get deskripsiValid(): boolean { return this.editDeskripsi.trim().length > 0; }
   get formValid(): boolean {
     return this.namaValid && this.kategoriValid && this.hargaBeliValid
       && this.hargaJualValid && this.stokValid && this.deskripsiValid;
@@ -53,31 +41,138 @@ export class ProdukeditPage implements OnInit {
   constructor(
     private productService: ProductService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef,
+    private alertCtrl: AlertController,
+    private loadingCtrl: LoadingController
   ) { }
 
   ngOnInit() {
-    //parameter :id dari URL
     this.route.params.subscribe(params => {
-      if (params['id']) {
-        this.editId = Number(params['id']);
-        const product = this.productService.produkId(this.editId);
-        if (product) {
-          //Isi form dengan data produk yang sudah ada
-          this.editNama = product.name;
-          this.editGambar = product.image;
-          this.editKategori = product.category;
-          this.editHargaBeli = product.buyPrice;
-          this.editHargaJual = product.sellPrice;
-          this.editStok = product.stock;
-          this.editDeskripsi = product.description;
-        }
-      }
+      const rawId = params['id'] || '';
+      this.muatDataEdit(rawId);
     });
   }
 
-  // Method update 
-  updateProduk() {
-    this.productService.updateProduk(this.editId, this.editNama, this.editGambar, this.editKategori, this.editHargaBeli, this.editHargaJual, this.editStok, this.editDeskripsi);
+  async muatDataEdit(rawId: string) {
+    this.isLoading = true;
+    this.produkDitemukan = false;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+
+    const id = Number(rawId);
+    if (!rawId || isNaN(id) || id <= 0) {
+      this.isLoading = false;
+      this.errorMessage = `ID produk "${rawId}" tidak valid untuk diedit.`;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.editId = id;
+    const hasil = await this.productService.ambilProdukDetailDenganCache(id);
+    if (hasil.product) {
+      this.produkDitemukan = true;
+      this.editNama = hasil.product.name;
+      this.editGambar = hasil.product.image;
+      this.editKategori = hasil.product.category;
+      this.editHargaBeli = hasil.product.buyPrice;
+      this.editHargaJual = hasil.product.sellPrice;
+      this.editStok = hasil.product.stock;
+      this.editDeskripsi = hasil.product.description;
+    } else {
+      this.errorMessage = hasil.errorMsg || `Produk dengan ID #${id} tidak ditemukan.`;
+    }
+
+    this.isLoading = false;
+    this.cdr.detectChanges();
+  }
+
+  async ambilFoto(sourceType: 'camera' | 'gallery' = 'camera') {
+    this.cameraError = '';
+    try {
+      const image = await Camera.getPhoto({
+        quality: 60,
+        resultType: CameraResultType.Base64,
+        source: sourceType === 'camera' ? CameraSource.Camera : CameraSource.Photos,
+      });
+      if (image && image.base64String) {
+        const format = image.format || 'png';
+        this.base64 = `data:image/${format};base64,${image.base64String}`;
+        this.cdr.detectChanges();
+      }
+    } catch (err: any) {
+      const msg = (err?.message || '').toLowerCase();
+      if (msg.includes('denied') || msg.includes('permission') || msg.includes('notallowederror')) {
+        this.cameraError = 'Izin kamera ditolak. Silakan aktifkan izin kamera atau pilih Link URL.';
+      } else {
+        this.cameraError = 'Kamera dibatalkan atau gagal diakses.';
+      }
+      this.cdr.detectChanges();
+    }
+  }
+
+  async perbaruiProduk() {
+    if (!this.formValid || !this.produkDitemukan) return;
+
+    const loading = await this.loadingCtrl.create({ message: 'Memperbarui produk...' });
+    await loading.present();
+
+    if (this.imageType === 'Camera' && this.base64) {
+      this.productService.unggahGambar(this.editNama.trim(), this.base64).subscribe({
+        next: (uploadRes: any) => {
+          if (uploadRes && uploadRes.result === 'success') {
+            this.kirimPembaruan(uploadRes.url, loading);
+          } else {
+            this.tampilkanError(loading, uploadRes?.message || 'Gagal upload foto baru.');
+          }
+        },
+        error: () => this.tampilkanError(loading, 'Gagal terhubung ke upload_image.php saat update.')
+      });
+    } else {
+      this.kirimPembaruan(this.editGambar.trim(), loading);
+    }
+  }
+
+  private kirimPembaruan(finalUrl: string, loading: HTMLIonLoadingElement) {
+    this.productService.ubahProduk(
+      this.editId,
+      this.editNama.trim(),
+      finalUrl,
+      this.editKategori,
+      Number(this.editHargaBeli),
+      Number(this.editHargaJual),
+      Number(this.editStok),
+      this.editDeskripsi.trim()
+    ).subscribe({
+      next: async (res: any) => {
+        await loading.dismiss();
+        if (res && res.result === 'success') {
+          const ok = await this.alertCtrl.create({
+            header: 'Berhasil',
+            message: 'Produk berhasil diperbarui di database!',
+            buttons: [{ text: 'OK', handler: () => this.router.navigate(['/produk']) }]
+          });
+          await ok.present();
+        } else {
+          const fail = await this.alertCtrl.create({
+            header: 'Gagal Update',
+            message: res?.message || 'Terjadi kesalahan saat update.',
+            buttons: ['OK']
+          });
+          await fail.present();
+        }
+      },
+      error: () => this.tampilkanError(loading, 'Gagal menghubungi server update_product.php.')
+    });
+  }
+
+  private async tampilkanError(loading: HTMLIonLoadingElement, pesan: string) {
+    await loading.dismiss();
+    const alert = await this.alertCtrl.create({
+      header: 'Error',
+      message: pesan,
+      buttons: ['OK']
+    });
+    await alert.present();
   }
 }
