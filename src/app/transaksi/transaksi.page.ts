@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController } from '@ionic/angular';
+import { AlertController, LoadingController } from '@ionic/angular/lazy'; //tambah LoadingController
 import { CartService } from '../services/cart';
+import { ProductService, Branch } from '../services/product';
 import { TransactionService } from '../services/transaction';
 
 @Component({
@@ -11,18 +12,54 @@ import { TransactionService } from '../services/transaction';
   standalone: false,
 })
 export class TransaksiPage implements OnInit {
+  //data cabang & pelanggan untuk dikirim ke endpoint Nested JSON
+  branches: Branch[] = [];
+  selectedBranchId: number = 1;
+  customerName: string = 'Pelanggan Umum';
+  customerPhone: string = '-';
+  customerAddress: string = 'Ambil di Toko';
+  paymentMethod: string = 'Tunai';
 
   constructor(
-    public cartService: CartService, 
+    public cartService: CartService,
     public transactionService: TransactionService,
+    private productService: ProductService,
     private alertController: AlertController,
+    private loadingCtrl: LoadingController,
+    private cdr: ChangeDetectorRef,
     private router: Router
   ) { }
 
-  ngOnInit() { }
+  ngOnInit() {
+    //muat preferensi cabang yang tersimpan di Local Storage
+    const savedBranch = localStorage.getItem('simobile_branch_id');
+    if (savedBranch) {
+      this.selectedBranchId = Number(savedBranch);
+    }
+  }
+
+  //segarkan pilihan cabang & UI keranjang otomatis saat halaman aktif kembali (tombol Refresh UTS dihapus)
+  ionViewWillEnter() {
+    this.muatCabang();
+    this.cdr.detectChanges();
+  }
+
+  async muatCabang() {
+    const res = await this.productService.ambilCabangDenganCache();
+    this.branches = res.branches;
+    if (this.branches.length > 0 && !this.branches.some(b => b.id === this.selectedBranchId)) {
+      this.selectedBranchId = this.branches[0].id;
+    }
+    this.cdr.markForCheck();
+  }
+
+  //simpan cabang pilihan kasir ke Local Storage
+  simpanPreferensiCabang() {
+    localStorage.setItem('simobile_branch_id', this.selectedBranchId.toString());
+  }
 
   async prosesCheckout() {
-    const keranjang = this.cartService.getCart();
+    const keranjang = this.cartService.ambilKeranjang();
     if (keranjang.length === 0) {
       const alertKosong = await this.alertController.create({
         header: 'Keranjang Kosong',
@@ -30,38 +67,71 @@ export class TransaksiPage implements OnInit {
         buttons: ['Mengerti']
       });
       await alertKosong.present();
-      return; 
+      return;
+    }
+
+    //cegah checkout jika perangkat sedang offline (keranjang tetap aman di Local Storage)
+    if (!navigator.onLine) {
+      const alertOffline = await this.alertController.create({
+        header: 'Butuh Koneksi Internet',
+        message: 'Keranjang Anda aman tersimpan di Local Storage. Checkout ke database server memerlukan koneksi internet.',
+        buttons: ['OK']
+      });
+      await alertOffline.present();
+      return;
     }
 
     const alertKonfirmasi = await this.alertController.create({
       header: 'Konfirmasi Pesanan',
-      message: 'Apakah Anda yakin ingin memproses transaksi ini?',
+      message: `Proses transaksi Rp ${this.cartService.hitungTotal().toLocaleString()} untuk ${this.customerName}?`,
       buttons: [
-        {
-          text: 'Batal',
-          role: 'cancel'
-        },
+        { text: 'Batal', role: 'cancel' },
         {
           text: 'Konfirmasi',
           handler: async () => {
-            
-            this.transactionService.addTransaction(keranjang, this.cartService.getTotal());
-            this.cartService.clearCart();
+            //kirim transaksi ke server new_transaction.php dengan loading indicator
+            const loading = await this.loadingCtrl.create({ message: 'Menyimpan transaksi ke server...' });
+            await loading.present();
 
-            const alertSukses = await this.alertController.create({
-              header: 'Berhasil',
-              message: 'Checkout berhasil! Transaksi tersimpan di Riwayat Transaksi.',
-              buttons: [
-                {
-                  text: 'OK',
-                  handler: () => {
-                    this.router.navigate(['/riwayattransaksi']);
-                  }
+            this.transactionService.tambahTransaksi(
+              this.selectedBranchId,
+              {
+                name: this.customerName.trim() || 'Pelanggan Umum',
+                phone: this.customerPhone.trim() || '-',
+                address: this.customerAddress.trim() || '-'
+              },
+              this.paymentMethod,
+              keranjang
+            ).subscribe({
+              next: async (res: any) => {
+                await loading.dismiss();
+                if (res && res.result === 'success') {
+                  this.cartService.kosongkanKeranjang();
+                  const alertSukses = await this.alertController.create({
+                    header: 'Berhasil',
+                    message: `Transaksi ${res.transaction_code} tersimpan di server!`,
+                    buttons: [{ text: 'Lihat Riwayat', handler: () => this.router.navigate(['/riwayattransaksi']) }]
+                  });
+                  await alertSukses.present();
+                } else {
+                  const fail = await this.alertController.create({
+                    header: 'Checkout Gagal',
+                    message: res?.message || 'Gagal menyimpan transaksi ke database.',
+                    buttons: ['OK']
+                  });
+                  await fail.present();
                 }
-              ]
+              },
+              error: async () => {
+                await loading.dismiss();
+                const err = await this.alertController.create({
+                  header: 'Koneksi Error',
+                  message: 'Gagal menghubungi endpoint new_transaction.php.',
+                  buttons: ['OK']
+                });
+                await err.present();
+              }
             });
-            await alertSukses.present();
-
           }
         }
       ]
@@ -69,38 +139,15 @@ export class TransaksiPage implements OnInit {
     await alertKonfirmasi.present();
   }
 
-  async refreshData() {
-    const alert = await this.alertController.create({
-      header: 'Berhasil',
-      message: 'Keranjang belanja berhasil diperbarui!',
-      buttons: ['OK']
-    });
-    await alert.present();
-  }
-
   hapusItem(productId: number) {
-    this.cartService.removeFromCart(productId);
+    this.cartService.hapusDariKeranjang(productId);
   }
 
   tambahQty(product: any) {
-    if (product.stock > 0) {
-      this.cartService.tambahKeranjang(product);
-    }
+    this.cartService.tambahKeranjang(product);
   }
 
   kurangiQty(product: any) {
-    const keranjang = this.cartService.getCart();
-    for (let i = 0; i < keranjang.length; i++) {
-      const item = keranjang[i];
-      if (item.product.id === product.id) {
-        if (item.quantity > 1) {
-          item.quantity -= 1;
-          product.stock += 1;
-        } else {
-          this.cartService.removeFromCart(product.id);
-        }
-        break; 
-      }
-    }
+    this.cartService.kurangiQtyKeranjang(product.id); //panggil helper baru di CartService
   }
 }
