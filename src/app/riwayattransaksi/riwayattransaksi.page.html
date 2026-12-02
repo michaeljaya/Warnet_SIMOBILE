@@ -4,65 +4,85 @@
       <ion-back-button defaultHref="/dashboard"></ion-back-button>
     </ion-buttons>
     <ion-title>Riwayat Transaksi</ion-title>
-    <ion-buttons slot="end">
-      <ion-button id="btnRefresh" (click)="refreshData()" size="small" color="light" fill="outline" shape="round"
-        style="margin-right: 10px; border-radius: 8px;">
-        <ion-icon name="refresh" slot="icon-only"></ion-icon>Refresh
-      </ion-button>
-      <ion-alert trigger="btnRefresh" header="Berhasil" message="Halaman riwayat transaksi berhasil diperbarui!"
-        [buttons]="['OK']"></ion-alert>
-    </ion-buttons>
+    <!--tombol Refresh & ion-alert bawaan UTS dihapus karena digantikan ionViewWillEnter() + ChangeDetectorRef -->
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
-  
-  <div *ngIf="transactions.length === 0" style="text-align:center; margin-top:50px;" class="fade-in">
+  <!--banner mode offline -->
+  <ion-card *ngIf="isOfflineCache && transactions.length > 0" color="warning" style="margin: 0 0 12px 0;">
+    <ion-card-content style="padding: 8px 14px; font-size: 13px;">
+      {{ errorMessage }}
+    </ion-card-content>
+  </ion-card>
+
+  <!--loading spinner -->
+  <div *ngIf="isLoading" class="ion-text-center ion-padding" style="margin-top: 30px;">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p style="color: var(--ion-color-medium);">Memuat data transaksi dari server...</p>
+  </div>
+
+  <!--error state + tombol coba lagi -->
+  <div *ngIf="!isLoading && errorMessage && transactions.length === 0" style="text-align:center; margin-top:50px;">
+    <ion-icon name="alert-circle-outline" color="danger" style="font-size:64px;"></ion-icon>
+    <p style="color:var(--ion-color-medium);">{{ errorMessage }}</p>
+    <ion-button color="primary" (click)="muatTransaksi()">Coba Lagi</ion-button>
+  </div>
+
+  <div *ngIf="!isLoading && !errorMessage && transactions.length === 0" style="text-align:center; margin-top:50px;" class="fade-in">
     <ion-icon name="document-text-outline" style="font-size:64px; color:var(--ion-color-medium);"></ion-icon>
     <p style="color:var(--ion-color-medium);">Belum ada riwayat transaksi</p>
   </div>
 
-  <ion-list *ngIf="transactions.length > 0" lines="none">
-    
+  <ion-list *ngIf="!isLoading && transactions.length > 0" lines="none">
     <div *ngFor="let tx of transactions" class="fade-in">
-      <ion-item button (click)="showDetail(tx)">
+      <ion-item button (click)="tampilkanDetail(tx)">
         <ion-icon name="receipt" slot="start" color="primary"></ion-icon>
         <ion-label>
-          <h2>Transaksi #{{ tx.id }}</h2>
-          <p>{{ tx.date | date:'dd/MM/yyyy HH:mm' }}</p>
+          <!--tampilkan kode transaksi & nama pelanggan dari nested object customer -->
+          <h2>{{ tx.transactionCode }} ({{ tx.customer.name }})</h2>
+          <p>{{ tx.branch.name }} | {{ tx.date | date:'dd/MM/yyyy HH:mm' }}</p>
         </ion-label>
 
         <span slot="end" style="color: var(--ion-color-success); font-weight: bold; font-size: 14px;">
-          Rp {{ tx.total | number}}
+          Rp {{ tx.total | number }}
         </span>
       </ion-item>
 
-      <!-- Card Detail -->
+      <!--detail transaksi menampilkan Nested JSON (customer, branch, dan array items) -->
       <ion-card *ngIf="selectedTx?.id === tx.id" class="slide-up">
         <ion-card-header>
-          <ion-card-subtitle>Detail Transaksi #{{ tx.id }}</ion-card-subtitle>
+          <ion-card-subtitle>{{ tx.transactionCode }} | {{ tx.paymentMethod }}</ion-card-subtitle>
         </ion-card-header>
         <ion-card-content>
+          <div style="margin-bottom: 10px; font-size: 13px; color: var(--ion-color-medium);">
+            <div><b>Pelanggan:</b> {{ tx.customer.name }} ({{ tx.customer.phone }})</div>
+            <div><b>Alamat:</b> {{ tx.customer.address }}</div>
+            <div><b>Cabang:</b> {{ tx.branch.name }}</div>
+          </div>
+
           <ion-list lines="none">
-            
             <ion-item *ngFor="let item of tx.items">
-              <ion-label>{{ item.product.name }}</ion-label>
-              <span slot="end" style="color: var(--ion-text-dark); font-size: 13px;">
-                {{ item.quantity }} x Rp {{ item.product.sellPrice | number}}
+              <ion-label>
+                {{ item.productName }}
+                <p style="font-size: 12px; color: var(--ion-color-medium);">
+                  {{ item.quantity }} x Rp {{ item.sellPrice | number }}
+                </p>
+              </ion-label>
+              <span slot="end" style="color: var(--ion-text-color); font-size: 13px;">
+                Rp {{ item.subtotal | number }}
               </span>
             </ion-item>
 
             <ion-item>
               <ion-label style="color: var(--ion-color-success); font-weight: bold;">TOTAL PEMBAYARAN</ion-label>
               <span slot="end" style="color: var(--ion-color-success); font-weight: bold; font-size: 15px;">
-                Rp {{ tx.total | number}}
+                Rp {{ tx.total | number }}
               </span>
             </ion-item>
-            
           </ion-list>
         </ion-card-content>
       </ion-card>
     </div>
-    
   </ion-list>
 </ion-content>
