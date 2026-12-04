@@ -8,33 +8,47 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <!-- //INI BARU: Banner info jika data berasal dari cache offline -->
+  <ion-card *ngIf="isOfflineData" color="warning" style="margin: 0 0 12px 0;">
+    <ion-card-content style="display: flex; align-items: center; gap: 10px; padding: 10px 14px;">
+      <ion-icon name="cloud-offline-outline" style="font-size: 24px;"></ion-icon>
+      <span style="font-size: 13px; font-weight: 500;">Mode Offline: Menampilkan ringkasan terakhir dari cache lokal.</span>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- //INI BARU: Banner error saat gagal ambil API + tombol coba lagi -->
+  <ion-card *ngIf="errorMessage" color="danger" style="margin: 0 0 12px 0;">
+    <ion-card-content style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+      <span style="font-size: 13px;">{{ errorMessage }}</span>
+      <ion-button size="small" fill="outline" color="light" (click)="muatDataDashboard()">Coba Lagi</ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- //INI BARU: Indikator loading -->
+  <div *ngIf="isLoading" class="ion-text-center ion-padding">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p style="font-size: 13px; color: var(--ion-color-medium);">Memuat data dari server...</p>
+  </div>
+
   <ion-grid class="fade-in">
     <ion-row>
       <ion-col size="12">
-        <ion-card color="primary"
-          style="margin: 0 0 10px 0; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+        <ion-card color="primary" style="margin: 0 0 10px 0; border-radius: 12px;">
           <ion-card-content style="display: flex; align-items: center;">
             <ion-icon name="storefront-outline" style="font-size: 45px; margin-right: 15px; color: white;"></ion-icon>
             <div style="flex: 1;">
               <h2 style="font-weight: bold; margin: 0; font-size: 20px; color: white;">Selamat Datang</h2>
-              <p style="margin: 5px 0 0 0; font-size: 14px; color: rgba(255, 255, 255, 0.9);">Toko Makmur Jaya</p>
+              <p style="margin: 5px 0 0 0; font-size: 14px; color: #eeeeee;">Toko Makmur Jaya</p>
             </div>
-            <div>
-              <ion-button id="btnRefreshDashboard" fill="outline" color="light" shape="round" size="small" (click)="refreshData()">
-                <ion-icon name="refresh" slot="start"></ion-icon>
-                Refresh
-              </ion-button>
-              <ion-alert trigger="btnRefreshDashboard" header="Berhasil" message="Data Dashboard berhasil dimuat ulang!" [buttons]="alertButtons"></ion-alert>
-            </div>
+            <!-- //INI BARU: tombol Refresh & ion-alert bawaan UTS dihapus karena digantikan ionViewWillEnter() + ChangeDetectorRef -->
           </ion-card-content>
         </ion-card>
       </ion-col>
     </ion-row>
 
     <ion-row>
-      <!-- Total Produk -->
       <ion-col size="6">
-        <ion-card routerLink="/produk" style="margin: 0; height: 100%; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer;">
+        <ion-card routerLink="/produk" style="margin: 0; height: 100%; border-radius: 12px; cursor: pointer;">
           <ion-card-content class="ion-text-center">
             <ion-icon name="pricetags-outline" color="success" style="font-size: 40px; margin-bottom: 5px;"></ion-icon>
             <h1 style="font-weight: bold; margin: 0;">{{ totalProducts }}</h1>
@@ -43,9 +57,8 @@
         </ion-card>
       </ion-col>
 
-      <!-- Transaksi -->
       <ion-col size="6">
-        <ion-card routerLink="/riwayattransaksi" style="margin: 0; height: 100%; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer;">
+        <ion-card routerLink="/riwayattransaksi" style="margin: 0; height: 100%; border-radius: 12px; cursor: pointer;">
           <ion-card-content class="ion-text-center">
             <ion-icon name="cart-outline" color="success" style="font-size: 40px; margin-bottom: 5px;"></ion-icon>
             <h1 style="font-weight: bold; margin: 0;">{{ totalTransaksiHariIni }}</h1>
@@ -54,9 +67,8 @@
         </ion-card>
       </ion-col>
 
-      <!-- Pendapatan Hari Ini -->
       <ion-col size="6" style="margin-top: 5px;">
-        <ion-card style="margin: 0; height: 100%; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+        <ion-card style="margin: 0; height: 100%; border-radius: 12px;">
           <ion-card-content class="ion-text-center">
             <ion-icon name="wallet-outline" color="success" style="font-size: 40px; margin-bottom: 5px;"></ion-icon>
             <h2 style="font-weight: bold; margin: 0; font-size: 18px;">Rp {{ totalPendapatanHariIni | number }}</h2>
@@ -65,13 +77,11 @@
         </ion-card>
       </ion-col>
 
-      <!-- Produk Terlaris -->
       <ion-col size="6" style="margin-top: 5px;">
-        <ion-card style="margin: 0; height: 100%; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+        <ion-card style="margin: 0; height: 100%; border-radius: 12px;">
           <ion-card-content class="ion-text-center">
             <ion-icon name="trophy-outline" color="success" style="font-size: 40px; margin-bottom: 5px;"></ion-icon>
-            <h2
-              style="font-weight: bold; margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            <h2 style="font-weight: bold; margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
               {{ bestSeller }}
             </h2>
             <p style="margin: 5px 0 0 0; font-size: 13px;">Produk Terlaris</p>
@@ -79,6 +89,15 @@
         </ion-card>
       </ion-col>
     </ion-row>
-  </ion-grid>
 
+    <!-- //INI BARU: pintasan menuju halaman Peta Cabang Leaflet -->
+    <ion-row style="margin-top: 10px;">
+      <ion-col size="12">
+        <ion-button expand="block" fill="outline" color="primary" routerLink="/cabang">
+          <ion-icon name="map-outline" slot="start"></ion-icon>
+          Lihat Lokasi Cabang Toko (Leaflet Map)
+        </ion-button>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
 </ion-content>

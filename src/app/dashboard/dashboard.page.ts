@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core'; // //INI BARU: tambah ChangeDetectorRef
 import { ProductService } from '../services/product';
-import { TransactionService } from '../services/transaction';
+import { TransactionService, Transaction } from '../services/transaction';
 
 @Component({
   selector: 'app-dashboard',
@@ -14,65 +14,80 @@ export class DashboardPage implements OnInit {
   totalPendapatanHariIni = 0;
   bestSeller = '-';
 
+  // //INI BARU: state UI untuk loading, indikator offline, dan pesan error (alertButtons & refreshData() UTS dihapus)
+  isLoading: boolean = false;
+  isOfflineData: boolean = false;
+  errorMessage: string = '';
+
   constructor(
     private productService: ProductService,
-    private txService: TransactionService
+    private txService: TransactionService,
+    private cdr: ChangeDetectorRef // //INI BARU
   ) { }
 
-  public alertButtons = ['OK'];
+  ngOnInit() { }
 
-  ngOnInit() {
-    this.refreshData();
+  // //INI BARU: refresh otomatis setiap kali halaman tampil memakai ionViewWillEnter() + ChangeDetectorRef
+  ionViewWillEnter() {
+    this.muatDataDashboard();
   }
 
-  //untuk refresh data
-  refreshData() {
-    //ambil total produk
-    this.totalProducts = this.productService.ambilProduk().length;
-    
-    //abil total transaksi dan pendapatan
-    this.totalTransaksiHariIni = this.txService.getTodayTransactions().length;
-    this.totalPendapatanHariIni = this.txService.getTodayTotal();
+  // //INI BARU: tarik data dari REST API dengan fallback cache IndexedDB dan loading/error handling
+  async muatDataDashboard() {
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
 
-    //cari Produk Terlaris
-    const semuaTransaksi = this.txService.getTransactions();
-    
-    if (semuaTransaksi.length === 0) {
-      this.bestSeller = 'Belum ada transaksi';
-    } else {
-      let namaTerlaris = '';
-      let jumlahTerbanyak = 0;
+    try {
+      const prodRes = await this.productService.ambilProdukDenganCache();
+      const txRes = await this.txService.ambilTransaksiDenganCache();
 
-      const semuaProduk = this.productService.ambilProduk();
+      this.totalProducts = prodRes.products.length;
+      this.isOfflineData = prodRes.fromCache || txRes.fromCache;
 
-      for (let p = 0; p < semuaProduk.length; p++) {
-        const produkSekarang = semuaProduk[p];
-        let totalTerjualProdukIni = 0;
-        
-        for (let t = 0; t < semuaTransaksi.length; t++) {
-          const transaksi = semuaTransaksi[t];
-          
-          for (let i = 0; i < transaksi.items.length; i++) {
-            const itemBeli = transaksi.items[i];
-            
-            if (itemBeli.product.id === produkSekarang.id) {
-              totalTerjualProdukIni = totalTerjualProdukIni + itemBeli.quantity;
-            }
-          }
-        }
-
-        if (totalTerjualProdukIni > jumlahTerbanyak) {
-          jumlahTerbanyak = totalTerjualProdukIni;
-          namaTerlaris = produkSekarang.name;
-        }
+      if (prodRes.products.length === 0 && prodRes.errorMsg) {
+        this.errorMessage = prodRes.errorMsg;
       }
 
-      //Tampilkan hasil
-      if (jumlahTerbanyak > 0) {
-        this.bestSeller = namaTerlaris;
-      } else {
-        this.bestSeller = 'Belum ada transaksi';
+      const allTx: Transaction[] = txRes.transactions;
+      this.totalTransaksiHariIni = this.txService.saringTransaksiHariIni(allTx).length;
+      this.totalPendapatanHariIni = this.txService.hitungTotalHariIni(allTx);
+      this.bestSeller = this.hitungProdukTerlaris(allTx);
+
+      this.cdr.markForCheck();
+    } catch (err) {
+      this.errorMessage = 'Terjadi kesalahan saat memuat data dashboard.';
+    } finally {
+      this.isLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  // //INI BARU: hitung produk terlaris langsung dari array items Nested JSON transaksi
+  private hitungProdukTerlaris(semuaTransaksi: Transaction[]): string {
+    if (semuaTransaksi.length === 0) {
+      return 'Belum ada transaksi';
+    }
+
+    const totalPerProduk: { [nama: string]: number } = {};
+    for (let t = 0; t < semuaTransaksi.length; t++) {
+      const items = semuaTransaksi[t].items || [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const key = item.productName;
+        totalPerProduk[key] = (totalPerProduk[key] || 0) + Number(item.quantity);
       }
     }
+
+    let namaTerlaris = '';
+    let jumlahTerbanyak = 0;
+    for (const nama of Object.keys(totalPerProduk)) {
+      if (totalPerProduk[nama] > jumlahTerbanyak) {
+        jumlahTerbanyak = totalPerProduk[nama];
+        namaTerlaris = nama;
+      }
+    }
+
+    return jumlahTerbanyak > 0 ? namaTerlaris : 'Belum ada transaksi';
   }
 }
