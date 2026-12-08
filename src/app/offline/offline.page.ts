@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Router } from '@angular/router';
+import { Dexieservice } from '../services/dexie';
 
 @Component({
   selector: 'app-offline',
@@ -7,10 +9,35 @@ import { Component, OnInit } from '@angular/core';
   standalone: false,
 })
 export class OfflinePage implements OnInit {
+  isOnline: boolean = navigator.onLine;
+  cachedProductCount: number = 0;
 
-  constructor() { }
+  constructor(
+    private router: Router,
+    private dexieService: Dexieservice,
+    private cdr: ChangeDetectorRef
+  ) { }
 
-  ngOnInit() {
+  async ngOnInit() {
+    await this.cekStatus();
   }
 
+  async ionViewWillEnter() {
+    await this.cekStatus();
+  }
+
+  async cekStatus() {
+    this.isOnline = navigator.onLine;
+    const cached = await this.dexieService.ambilCacheProduk();
+    this.cachedProductCount = cached.length;
+    this.cdr.detectChanges();
+  }
+
+  bukaProdukCache() {
+    this.router.navigate(['/produk']);
+  }
+
+  muatUlang() {
+    window.location.reload();
+  }
 }

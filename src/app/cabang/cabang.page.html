@@ -1,13 +1,42 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>cabang</ion-title>
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Lokasi Cabang Toko</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">cabang</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="ion-padding">
+  <div *ngIf="isLoading" class="ion-text-center ion-padding">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p style="color: var(--ion-color-medium);">Memuat lokasi cabang...</p>
+  </div>
+
+  <div *ngIf="!isLoading && errorMessage && branches.length === 0" class="ion-text-center ion-padding">
+    <ion-icon name="alert-circle-outline" color="danger" style="font-size: 56px;"></ion-icon>
+    <p style="color: var(--ion-color-medium);">{{ errorMessage }}</p>
+    <ion-button color="primary" (click)="muatCabangDanPeta()">Coba Lagi</ion-button>
+  </div>
+
+  <div *ngIf="!isLoading && branches.length > 0">
+    <div id="map-cabang"></div>
+
+    <p style="font-size: 13px; color: var(--ion-color-medium); margin: 12px 0 8px 0;">
+      Klik pin pada peta atau pilih cabang di bawah untuk melihat detail dan jam operasional:
+    </p>
+
+    <ion-list>
+      <ion-item button *ngFor="let b of branches" (click)="fokusCabang(b)">
+        <ion-icon name="storefront-outline" slot="start" color="primary"></ion-icon>
+        <ion-label>
+          <h2 style="font-weight: bold;">{{ b.name }}</h2>
+          <p>{{ b.address }}</p>
+          <p style="color: var(--ion-color-success); font-size: 12px;">
+            Jam Operasional: {{ b.operatingHours }} | Telp: {{ b.phone }}
+          </p>
+        </ion-label>
+      </ion-item>
+    </ion-list>
+  </div>
 </ion-content>

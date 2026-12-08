@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core'; // //INI BARU: tambah ChangeDetectorRef
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core'; 
 import { ProductService } from '../services/product';
 import { TransactionService, Transaction } from '../services/transaction';
 
@@ -14,7 +14,6 @@ export class DashboardPage implements OnInit {
   totalPendapatanHariIni = 0;
   bestSeller = '-';
 
-  // //INI BARU: state UI untuk loading, indikator offline, dan pesan error (alertButtons & refreshData() UTS dihapus)
   isLoading: boolean = false;
   isOfflineData: boolean = false;
   errorMessage: string = '';
@@ -22,17 +21,15 @@ export class DashboardPage implements OnInit {
   constructor(
     private productService: ProductService,
     private txService: TransactionService,
-    private cdr: ChangeDetectorRef // //INI BARU
+    private cdr: ChangeDetectorRef 
   ) { }
 
   ngOnInit() { }
 
-  // //INI BARU: refresh otomatis setiap kali halaman tampil memakai ionViewWillEnter() + ChangeDetectorRef
   ionViewWillEnter() {
     this.muatDataDashboard();
   }
 
-  // //INI BARU: tarik data dari REST API dengan fallback cache IndexedDB dan loading/error handling
   async muatDataDashboard() {
     this.isLoading = true;
     this.errorMessage = '';
@@ -63,7 +60,6 @@ export class DashboardPage implements OnInit {
     }
   }
 
-  // //INI BARU: hitung produk terlaris langsung dari array items Nested JSON transaksi
   private hitungProdukTerlaris(semuaTransaksi: Transaction[]): string {
     if (semuaTransaksi.length === 0) {
       return 'Belum ada transaksi';

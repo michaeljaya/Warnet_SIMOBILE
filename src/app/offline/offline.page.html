@@ -1,13 +1,42 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>offline</ion-title>
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Mode Offline</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">offline</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="ion-padding">
+  <div class="ion-text-center slide-up" style="margin-top: 40px;">
+    <ion-icon [name]="isOnline ? 'cloud-done-outline' : 'cloud-offline-outline'"
+      [color]="isOnline ? 'success' : 'warning'" style="font-size: 72px;"></ion-icon>
+
+    <h2 style="font-weight: bold; margin-top: 12px;">
+      {{ isOnline ? 'Koneksi Internet Aktif' : 'Anda Sedang Offline Total' }}
+    </h2>
+
+    <p style="color: var(--ion-color-medium); font-size: 14px; max-width: 340px; margin: 10px auto 20px auto;">
+      {{ isOnline
+        ? 'Perangkat tersambung ke internet dan siap menyinkronkan data dengan server.'
+        : 'Koneksi internet tidak tersedia. Anda tetap dapat melihat daftar produk terakhir jika sudah pernah tersimpan di cache IndexedDB.' }}
+    </p>
+
+    <ion-card style="max-width: 360px; margin: 0 auto 20px auto;">
+      <ion-card-content>
+        <b>Produk di Cache Offline:</b> {{ cachedProductCount }} item
+      </ion-card-content>
+    </ion-card>
+
+    <div style="max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;">
+      <ion-button *ngIf="cachedProductCount > 0" expand="block" color="primary" (click)="bukaProdukCache()">
+        Lihat Produk Tersimpan (Offline)
+      </ion-button>
+
+      <ion-button expand="block" fill="outline" color="primary" (click)="muatUlang()">
+        <ion-icon name="refresh" slot="start"></ion-icon>
+        Periksa Koneksi Ulang
+      </ion-button>
+    </div>
+  </div>
 </ion-content>

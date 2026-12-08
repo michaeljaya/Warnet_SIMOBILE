@@ -8,7 +8,6 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  <!-- //INI BARU: Banner info jika data berasal dari cache offline -->
   <ion-card *ngIf="isOfflineData" color="warning" style="margin: 0 0 12px 0;">
     <ion-card-content style="display: flex; align-items: center; gap: 10px; padding: 10px 14px;">
       <ion-icon name="cloud-offline-outline" style="font-size: 24px;"></ion-icon>
@@ -16,7 +15,6 @@
     </ion-card-content>
   </ion-card>
 
-  <!-- //INI BARU: Banner error saat gagal ambil API + tombol coba lagi -->
   <ion-card *ngIf="errorMessage" color="danger" style="margin: 0 0 12px 0;">
     <ion-card-content style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
       <span style="font-size: 13px;">{{ errorMessage }}</span>
@@ -24,7 +22,6 @@
     </ion-card-content>
   </ion-card>
 
-  <!-- //INI BARU: Indikator loading -->
   <div *ngIf="isLoading" class="ion-text-center ion-padding">
     <ion-spinner name="crescent" color="primary"></ion-spinner>
     <p style="font-size: 13px; color: var(--ion-color-medium);">Memuat data dari server...</p>
@@ -40,7 +37,6 @@
               <h2 style="font-weight: bold; margin: 0; font-size: 20px; color: white;">Selamat Datang</h2>
               <p style="margin: 5px 0 0 0; font-size: 14px; color: #eeeeee;">Toko Makmur Jaya</p>
             </div>
-            <!-- //INI BARU: tombol Refresh & ion-alert bawaan UTS dihapus karena digantikan ionViewWillEnter() + ChangeDetectorRef -->
           </ion-card-content>
         </ion-card>
       </ion-col>
@@ -90,7 +86,6 @@
       </ion-col>
     </ion-row>
 
-    <!-- //INI BARU: pintasan menuju halaman Peta Cabang Leaflet -->
     <ion-row style="margin-top: 10px;">
       <ion-col size="12">
         <ion-button expand="block" fill="outline" color="primary" routerLink="/cabang">
