@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController, LoadingController } from '@ionic/angular/lazy'; //tambah LoadingController
+import { AlertController, LoadingController } from '@ionic/angular/lazy'; //untuk dialog alert dan spinner loading
 import { CartService } from '../services/cart';
 import { ProductService, Branch } from '../services/product';
 import { TransactionService } from '../services/transaction';
@@ -38,7 +38,7 @@ export class TransaksiPage implements OnInit {
     }
   }
 
-  //segarkan pilihan cabang & UI keranjang otomatis saat halaman aktif kembali (tombol Refresh UTS dihapus)
+  //muat ulang cabang dan keranjang tiap halaman dibuka
   ionViewWillEnter() {
     this.muatCabang();
     this.cdr.detectChanges();
@@ -148,6 +148,6 @@ export class TransaksiPage implements OnInit {
   }
 
   kurangiQty(product: any) {
-    this.cartService.kurangiQtyKeranjang(product.id); //panggil helper baru di CartService
+    this.cartService.kurangiQtyKeranjang(product.id); //kurangi qty di keranjang
   }
 }

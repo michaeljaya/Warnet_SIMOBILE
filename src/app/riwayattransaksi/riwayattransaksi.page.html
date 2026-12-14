@@ -4,42 +4,43 @@
       <ion-back-button defaultHref="/dashboard"></ion-back-button>
     </ion-buttons>
     <ion-title>Riwayat Transaksi</ion-title>
-    <!--tombol Refresh & ion-alert bawaan UTS dihapus karena digantikan ionViewWillEnter() + ChangeDetectorRef -->
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
-  <!--banner mode offline -->
+  <!--banner mode offline-->
   <ion-card *ngIf="isOfflineCache && transactions.length > 0" color="warning" style="margin: 0 0 12px 0;">
     <ion-card-content style="padding: 8px 14px; font-size: 13px;">
       {{ errorMessage }}
     </ion-card-content>
   </ion-card>
 
-  <!--loading spinner -->
+  <!--loading spinner-->
   <div *ngIf="isLoading" class="ion-text-center ion-padding" style="margin-top: 30px;">
     <ion-spinner name="crescent" color="primary"></ion-spinner>
     <p style="color: var(--ion-color-medium);">Memuat data transaksi dari server...</p>
   </div>
 
-  <!--error state + tombol coba lagi -->
+  <!--tampilan error dan tombol coba lagi-->
   <div *ngIf="!isLoading && errorMessage && transactions.length === 0" style="text-align:center; margin-top:50px;">
     <ion-icon name="alert-circle-outline" color="danger" style="font-size:64px;"></ion-icon>
     <p style="color:var(--ion-color-medium);">{{ errorMessage }}</p>
     <ion-button color="primary" (click)="muatTransaksi()">Coba Lagi</ion-button>
   </div>
 
+  <!--tampilan jika belum ada transaksi-->
   <div *ngIf="!isLoading && !errorMessage && transactions.length === 0" style="text-align:center; margin-top:50px;" class="fade-in">
     <ion-icon name="document-text-outline" style="font-size:64px; color:var(--ion-color-medium);"></ion-icon>
     <p style="color:var(--ion-color-medium);">Belum ada riwayat transaksi</p>
   </div>
 
+  <!--daftar riwayat transaksi-->
   <ion-list *ngIf="!isLoading && transactions.length > 0" lines="none">
     <div *ngFor="let tx of transactions" class="fade-in">
       <ion-item button (click)="tampilkanDetail(tx)">
         <ion-icon name="receipt" slot="start" color="primary"></ion-icon>
         <ion-label>
-          <!--tampilkan kode transaksi & nama pelanggan dari nested object customer -->
+          <!--tampilkan kode transaksi dan nama pelanggan-->
           <h2>{{ tx.transactionCode }} ({{ tx.customer.name }})</h2>
           <p>{{ tx.branch.name }} | {{ tx.date | date:'dd/MM/yyyy HH:mm' }}</p>
         </ion-label>
@@ -49,7 +50,7 @@
         </span>
       </ion-item>
 
-      <!--detail transaksi menampilkan Nested JSON (customer, branch, dan array items) -->
+      <!--rincian item dan info transaksi saat diklik-->
       <ion-card *ngIf="selectedTx?.id === tx.id" class="slide-up">
         <ion-card-header>
           <ion-card-subtitle>{{ tx.transactionCode }} | {{ tx.paymentMethod }}</ion-card-subtitle>

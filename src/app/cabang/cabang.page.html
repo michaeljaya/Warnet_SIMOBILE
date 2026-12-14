@@ -8,17 +8,20 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <!--ini untuk animasi loading-->
   <div *ngIf="isLoading" class="ion-text-center ion-padding">
     <ion-spinner name="crescent" color="primary"></ion-spinner>
     <p style="color: var(--ion-color-medium);">Memuat lokasi cabang...</p>
   </div>
 
+  <!--tampilan error jika gagal muat-->
   <div *ngIf="!isLoading && errorMessage && branches.length === 0" class="ion-text-center ion-padding">
     <ion-icon name="alert-circle-outline" color="danger" style="font-size: 56px;"></ion-icon>
     <p style="color: var(--ion-color-medium);">{{ errorMessage }}</p>
     <ion-button color="primary" (click)="muatCabangDanPeta()">Coba Lagi</ion-button>
   </div>
 
+  <!--peta leaflet dan daftar cabang-->
   <div *ngIf="!isLoading && branches.length > 0">
     <div id="map-cabang"></div>
 

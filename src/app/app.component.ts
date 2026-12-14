@@ -1,9 +1,9 @@
-import { Component, ChangeDetectorRef, OnDestroy, OnInit } from '@angular/core'; // tambah ChangeDetectorRef, OnInit, OnDestroy
+import { Component, ChangeDetectorRef, OnDestroy, OnInit } from '@angular/core'; //tambah ChangeDetectorRef, OnInit, OnDestroy
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular/lazy'; // toast notifikasi perubahan koneksi
-import { defineCustomElements } from '@ionic/pwa-elements/loader'; // agar kamera Capacitor tampil di web/PWA
-import { ProductService } from './services/product'; // untuk sync otomatis saat online
-import { Dexieservice } from './services/dexie'; // cek cache produk saat boot offline
+import { ToastController } from '@ionic/angular/lazy'; //toast notifikasi perubahan koneksi
+import { defineCustomElements } from '@ionic/pwa-elements/loader'; //agar kamera Capacitor tampil di web/PWA
+import { ProductService } from './services/product'; //untuk sync otomatis saat online
+import { Dexieservice } from './services/dexie'; //cek cache produk saat boot offline
 
 @Component({
   selector: 'app-root',
@@ -12,7 +12,7 @@ import { Dexieservice } from './services/dexie'; // cek cache produk saat boot o
   standalone: false,
 })
 export class AppComponent implements OnInit, OnDestroy {
-  // state splash screen dan status jaringan
+  //state splash screen dan status jaringan
   showSplash: boolean = true;
   isOffline: boolean = !navigator.onLine;
 
@@ -26,10 +26,10 @@ export class AppComponent implements OnInit, OnDestroy {
     private productService: ProductService, 
     private dexieService: Dexieservice 
   ) {
-    // aktifkan UI web component untuk Capacitor Camera
+    //aktifkan UI web component untuk Capacitor Camera
     defineCustomElements(window);
 
-    // muat preferensi tema gelap/terang dari Local Storage saat app dibuka
+    //muat preferensi tema gelap/terang dari Local Storage saat app dibuka
     const savedDark = localStorage.getItem('simobile_dark_mode');
     if (savedDark === 'true') {
       document.body.classList.add('dark');
@@ -38,7 +38,7 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
-  // pasang listener jaringan, tampilkan splash 1.5 detik, dan cek kondisi offline total
+  //pasang listener jaringan, tampilkan splash 1.5 detik, dan cek kondisi offline total
   async ngOnInit() {
     window.addEventListener('online', this.onlineListener);
     window.addEventListener('offline', this.offlineListener);
@@ -61,7 +61,7 @@ export class AppComponent implements OnInit, OnDestroy {
     window.removeEventListener('offline', this.offlineListener);
   }
 
-  // jalankan sinkronisasi otomatis begitu internet kembali tersedia
+  //jalankan sinkronisasi otomatis begitu internet kembali tersedia
   private async saatKoneksiOnline() {
     this.isOffline = false;
     this.productService.aturStatusOnline(true);
@@ -79,7 +79,7 @@ export class AppComponent implements OnInit, OnDestroy {
     await toast.present();
   }
 
-  // tampilkan pemberitahuan saat koneksi internet terputus
+  //tampilkan pemberitahuan saat koneksi internet terputus
   private async saatKoneksiOffline() {
     this.isOffline = true;
     this.productService.aturStatusOnline(false);

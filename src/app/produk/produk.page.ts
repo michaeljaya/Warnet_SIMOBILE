@@ -29,6 +29,7 @@ export class ProdukPage implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit() {
+    //muat ulang otomatis saat koneksi kembali
     this.onlineSub = this.productService.isOnline$.subscribe(online => {
       if (online && this.isOfflineCache) {
         this.muatProduk();
@@ -36,16 +37,19 @@ export class ProdukPage implements OnInit, OnDestroy {
     });
   }
 
+  //perbarui daftar produk tiap buka tab
   ionViewWillEnter() {
     this.muatProduk();
   }
 
+  //hentikan listener saat halaman ditutup
   ngOnDestroy() {
     if (this.onlineSub) {
       this.onlineSub.unsubscribe();
     }
   }
 
+  //ambil produk dari API atau cache offline
   async muatProduk() {
     this.isLoading = true;
     this.errorMessage = '';
@@ -63,6 +67,7 @@ export class ProdukPage implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
+  //saring produk sesuai kategori dan pencarian
   get filterProduk(): Product[] {
     let filter = this.semuaProduk;
 
@@ -89,6 +94,7 @@ export class ProdukPage implements OnInit, OnDestroy {
     return this.cartService.ambilQtyDiKeranjang(product.id); 
   }
 
+  //hitung sisa stok dikurangi isi keranjang
   sisaStok(product: Product): number {
     return this.cartService.ambilSisaStok(product);
   }

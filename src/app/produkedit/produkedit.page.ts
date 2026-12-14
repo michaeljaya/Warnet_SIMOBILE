@@ -54,6 +54,7 @@ export class ProdukeditPage implements OnInit {
     });
   }
 
+  //ambil data produk lama ke form edit
   async muatDataEdit(rawId: string) {
     this.isLoading = true;
     this.produkDitemukan = false;
@@ -87,6 +88,7 @@ export class ProdukeditPage implements OnInit {
     this.cdr.detectChanges();
   }
 
+  //ambil foto baru dari kamera atau galeri
   async ambilFoto(sourceType: 'camera' | 'gallery' = 'camera') {
     this.cameraError = '';
     try {
@@ -111,6 +113,7 @@ export class ProdukeditPage implements OnInit {
     }
   }
 
+  //upload foto baru (jika ada) lalu update
   async perbaruiProduk() {
     if (!this.formValid || !this.produkDitemukan) return;
 
@@ -133,6 +136,7 @@ export class ProdukeditPage implements OnInit {
     }
   }
 
+  //kirim perubahan data produk ke server
   private kirimPembaruan(finalUrl: string, loading: HTMLIonLoadingElement) {
     this.productService.ubahProduk(
       this.editId,

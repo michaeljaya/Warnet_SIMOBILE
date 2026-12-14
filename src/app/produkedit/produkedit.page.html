@@ -8,6 +8,7 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <!--animasi loading dan pesan error-->
   <div *ngIf="isLoading" class="ion-text-center ion-padding" style="margin-top: 40px;">
     <ion-spinner name="crescent" color="primary"></ion-spinner>
     <p style="color: var(--ion-color-medium);">Mengambil data produk untuk diedit...</p>
@@ -28,6 +29,7 @@
     </ion-card>
   </div>
 
+  <!--form edit data dan foto produk-->
   <div *ngIf="!isLoading && produkDitemukan" class="slide-up">
     <ion-list>
       <ion-item>
@@ -36,6 +38,7 @@
         <ion-checkbox slot="end" [checked]="namaValid" disabled="true"></ion-checkbox>
       </ion-item>
 
+      <!--pilihan sumber foto URL atau kamera-->
       <ion-item>
         <ion-label position="stacked">Sumber Foto</ion-label>
         <ion-radio-group [(ngModel)]="imageType" style="display: flex; gap: 20px; padding: 8px 0;">
@@ -104,6 +107,7 @@
       </ion-item>
     </ion-list>
 
+    <!--tombol simpan perubahan produk-->
     <div style="padding: 15px 0;">
       <ion-button (click)="perbaruiProduk()" [disabled]="!formValid" expand="block" color="primary">
         Update Produk

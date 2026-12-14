@@ -23,7 +23,7 @@ export class RiwayattransaksiPage implements OnInit {
 
   ngOnInit() { }
 
-  //tombol Refresh header & ion-alert UTS dihapus karena riwayat otomatis diperbarui tiap halaman dibuka
+  //riwayat otomatis diperbarui tiap halaman dibuka
   ionViewWillEnter() {
     this.muatTransaksi();
   }

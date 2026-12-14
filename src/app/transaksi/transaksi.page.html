@@ -8,19 +8,14 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;" class="slide-up">
-    <ion-button fill="outline" color="success" shape="round" routerLink="/riwayattransaksi">
-      <ion-icon name="receipt" slot="start"></ion-icon>
-      Riwayat Transaksi
-    </ion-button>
-  </div>
-
+  <!--tampilan saat keranjang masih kosong-->
   <div *ngIf="cartService.ambilKeranjang().length === 0" class="ion-text-center slide-up" style="margin-top: 50px;">
     <ion-icon name="cart-outline" style="font-size: 80px; color: var(--ion-color-medium);"></ion-icon>
     <p style="color: var(--ion-color-medium); font-size: 16px;">Keranjang masih kosong.</p>
     <ion-button routerLink="/produk" fill="outline">Mulai Belanja</ion-button>
   </div>
 
+  <!--daftar item di keranjang belanja-->
   <ion-list *ngIf="cartService.ambilKeranjang().length > 0" lines="none" class="slide-up">
     <ion-item-sliding *ngFor="let item of cartService.ambilKeranjang()" style="margin-bottom: 10px;">
       <ion-item style="--padding-start: 0; --inner-padding-end: 0;">
@@ -33,10 +28,12 @@
             <div style="flex: 1;">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
-                  <h3 style="font-weight: bold; margin: 0; font-size: 15px; line-height: 1.2;">{{ item.product.name }}
+                  <h3 style="font-weight: bold; margin: 0; font-size: 15px; line-height: 1.2;">
+                    {{ item.product.name }}
                   </h3>
-                  <p style="margin: 5px 0 0 0; font-size: 13px; color: var(--ion-text-color);">Rp {{
-                    item.product.sellPrice | number }}</p>
+                  <p style="margin: 5px 0 0 0; font-size: 13px; color: var(--ion-text-color);">
+                    Rp {{ item.product.sellPrice | number }}
+                  </p>
                 </div>
                 <span
                   style="font-weight: bold; font-size: 14px; color: var(--ion-color-success); white-space: nowrap; margin-left: 10px;">
@@ -61,6 +58,7 @@
         </ion-card>
       </ion-item>
 
+      <!--geser ke kiri untuk hapus item-->
       <ion-item-options side="end">
         <ion-item-option color="danger" (click)="hapusItem(item.product.id)">
           <ion-icon slot="icon-only" name="trash"></ion-icon>
@@ -69,7 +67,7 @@
     </ion-item-sliding>
   </ion-list>
 
-  <!--Form data pelanggan dan pilihan cabang untuk disimpan ke Nested JSON transaksi -->
+  <!--form data pelanggan dan cabang tujuan-->
   <ion-card *ngIf="cartService.ambilKeranjang().length > 0" style="margin-top: 12px;">
     <ion-card-header>
       <ion-card-subtitle>Informasi Pelanggan & Cabang</ion-card-subtitle>
@@ -106,12 +104,12 @@
   </ion-card>
 </ion-content>
 
+<!--ringkasan total dan tombol konfirmasi checkout-->
 <ion-footer>
   <ion-toolbar>
     <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 20px;">
       <span style="font-size: 14px; color: var(--ion-text-color);">
-        Total: <span style="font-weight: bold; font-size: 18px; color: var(--ion-color-success);">Rp {{
-          cartService.hitungTotal() | number }}</span>
+        Total: <span style="font-weight: bold; font-size: 18px; color: var(--ion-color-success);">Rp {{ cartService.hitungTotal() | number }}</span>
       </span>
 
       <ion-button color="success" (click)="prosesCheckout()">

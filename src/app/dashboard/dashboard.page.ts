@@ -26,10 +26,12 @@ export class DashboardPage implements OnInit {
 
   ngOnInit() { }
 
+  //muat ulang data tiap halaman dibuka
   ionViewWillEnter() {
     this.muatDataDashboard();
   }
 
+  //ambil data produk dan transaksi dari API/cache
   async muatDataDashboard() {
     this.isLoading = true;
     this.errorMessage = '';
@@ -47,7 +49,7 @@ export class DashboardPage implements OnInit {
       }
 
       const allTx: Transaction[] = txRes.transactions;
-      this.totalTransaksiHariIni = this.txService.saringTransaksiHariIni(allTx).length;
+      this.totalTransaksiHariIni = allTx.length;
       this.totalPendapatanHariIni = this.txService.hitungTotalHariIni(allTx);
       this.bestSeller = this.hitungProdukTerlaris(allTx);
 
@@ -60,6 +62,7 @@ export class DashboardPage implements OnInit {
     }
   }
 
+  //cari produk paling banyak terjual dari transaksi
   private hitungProdukTerlaris(semuaTransaksi: Transaction[]): string {
     if (semuaTransaksi.length === 0) {
       return 'Belum ada transaksi';

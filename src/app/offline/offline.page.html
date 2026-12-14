@@ -8,6 +8,7 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <!--ikon dan status koneksi perangkat-->
   <div class="ion-text-center slide-up" style="margin-top: 40px;">
     <ion-icon [name]="isOnline ? 'cloud-done-outline' : 'cloud-offline-outline'"
       [color]="isOnline ? 'success' : 'warning'" style="font-size: 72px;"></ion-icon>
@@ -22,12 +23,14 @@
         : 'Koneksi internet tidak tersedia. Anda tetap dapat melihat daftar produk terakhir jika sudah pernah tersimpan di cache IndexedDB.' }}
     </p>
 
+    <!--jumlah produk di cache IndexedDB-->
     <ion-card style="max-width: 360px; margin: 0 auto 20px auto;">
       <ion-card-content>
         <b>Produk di Cache Offline:</b> {{ cachedProductCount }} item
       </ion-card-content>
     </ion-card>
 
+    <!--tombol buka cache produk dan cek ulang-->
     <div style="max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;">
       <ion-button *ngIf="cachedProductCount > 0" expand="block" color="primary" (click)="bukaProdukCache()">
         Lihat Produk Tersimpan (Offline)

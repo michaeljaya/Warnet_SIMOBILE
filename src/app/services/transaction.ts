@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 import { CartItem } from './cart';
 import { Dexieservice } from './dexie';
 
-// model interface sesuai struktur Nested JSON dari transactions.php
+//model interface sesuai struktur Nested JSON dari transactions.php
 export interface CustomerInfo {
   name: string;
   phone: string;
@@ -40,17 +40,17 @@ export interface Transaction {
 
 @Service()
 export class TransactionService {
-  // inject HttpClient & Dexieservice
+  //inject HttpClient & Dexieservice
   private readonly http = inject(HttpClient);
   private readonly dexie = inject(Dexieservice);
   private readonly baseUrl = environment.apiUrl;
 
-  // GET riwayat transaksi Nested JSON dari server
+  //GET riwayat transaksi Nested JSON dari server
   ambilSemuaTransaksi(): Observable<any> {
     return this.http.get(`${this.baseUrl}/transactions.php`);
   }
 
-  // ambil transaksi beserta cache offline di IndexedDB
+  //ambil transaksi beserta cache offline di IndexedDB
   async ambilTransaksiDenganCache(): Promise<{ transactions: Transaction[]; fromCache: boolean; errorMsg: string }> {
     try {
       const res: any = await firstValueFrom(this.ambilSemuaTransaksi());
@@ -77,7 +77,7 @@ export class TransactionService {
     }
   }
 
-  // POST checkout transaksi baru beserta data pelanggan, cabang, dan item ke MySQL
+  //POST checkout transaksi baru beserta data pelanggan, cabang, dan item ke MySQL
   tambahTransaksi(
     branchId: number,
     customer: CustomerInfo,
@@ -101,7 +101,7 @@ export class TransactionService {
     return this.http.post(`${this.baseUrl}/new_transaction.php`, body.toString(), { headers });
   }
 
-  // filter transaksi hari ini dari array hasil API
+  //filter transaksi hari ini dari array hasil API
   saringTransaksiHariIni(allTx: Transaction[]): Transaction[] {
     const today = new Date();
     return allTx.filter(t => {
@@ -112,7 +112,7 @@ export class TransactionService {
     });
   }
 
-  // hitung total pendapatan hari ini dari transaksi yang sudah difilter
+  //hitung total pendapatan hari ini dari transaksi yang sudah difilter
   hitungTotalHariIni(allTx: Transaction[]): number {
     const todayTx = this.saringTransaksiHariIni(allTx);
     let total = 0;

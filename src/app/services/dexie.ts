@@ -1,4 +1,4 @@
-// Service IndexedDB menggunakan Dexie.js untuk Mode Offline & Sinkronisasi
+//Service IndexedDB menggunakan Dexie.js untuk Mode Offline & Sinkronisasi
 import { Service } from '@angular/core';
 import Dexie from 'dexie';
 import { Product } from './product';
@@ -23,6 +23,7 @@ export class Dexieservice extends Dexie {
   pendingProducts: Dexie.Table<PendingProduct, number>;
 
   constructor() {
+    //struktur database dan tabel IndexedDB
     super('SimobileOfflineDB');
     this.version(1).stores({
       productsCache: 'id, name, category',
@@ -37,6 +38,7 @@ export class Dexieservice extends Dexie {
     this.pendingProducts = this.table('pendingProducts');
   }
 
+  //simpan daftar produk ke cache
   async simpanCacheProduk(products: Product[]): Promise<void> {
     await this.productsCache.clear();
     if (products.length > 0) {
@@ -53,6 +55,7 @@ export class Dexieservice extends Dexie {
     return this.productsCache.get(id);
   }
 
+  //simpan cache riwayat transaksi
   async simpanCacheTransaksi(transactions: any[]): Promise<void> {
     await this.transactionsCache.clear();
     if (transactions.length > 0) {
@@ -65,6 +68,7 @@ export class Dexieservice extends Dexie {
     return list.sort((a, b) => b.id - a.id);
   }
 
+  //simpan cache lokasi cabang
   async simpanCacheCabang(branches: any[]): Promise<void> {
     await this.branchesCache.clear();
     if (branches.length > 0) {
@@ -76,6 +80,7 @@ export class Dexieservice extends Dexie {
     return this.branchesCache.toArray();
   }
 
+  //simpan produk baru ke antrean offline
   async tambahAntreanProduk(item: PendingProduct): Promise<void> {
     await this.pendingProducts.add(item);
   }
@@ -88,6 +93,7 @@ export class Dexieservice extends Dexie {
     await this.pendingProducts.delete(localId);
   }
 
+  //kosongkan semua tabel cache
   async hapusSemuaCache(): Promise<void> {
     await this.productsCache.clear();
     await this.transactionsCache.clear();

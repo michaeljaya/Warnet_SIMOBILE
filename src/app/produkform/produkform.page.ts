@@ -24,6 +24,7 @@ export class ProdukformPage implements OnInit {
   cameraError: string = '';
   isSaving: boolean = false;
 
+  //cek apakah semua input form sudah valid
   get namaValid(): boolean { return this.nama.trim().length >= 3; }
   get kategoriValid(): boolean { return this.kategori.length > 0; }
   get hargaBeliValid(): boolean { return this.hargaBeli > 0; }
@@ -45,6 +46,7 @@ export class ProdukformPage implements OnInit {
 
   ngOnInit() { }
 
+  //cek izin kamera lalu ambil foto
   async ambilFoto(sourceType: 'camera' | 'gallery' = 'camera') {
     this.cameraError = '';
 
@@ -108,6 +110,7 @@ export class ProdukformPage implements OnInit {
     await alert.present();
   }
 
+  //simpan offline atau upload foto dulu lalu kirim
   async simpanProduk() {
     if (!this.formValid || this.isSaving) return;
 
@@ -159,6 +162,7 @@ export class ProdukformPage implements OnInit {
     }
   }
 
+  //kirim data produk ke server
   private kirimDataProduk(finalImageUrl: string, loading: HTMLIonLoadingElement) {
     this.productService.tambahProduk(
       this.nama.trim(),

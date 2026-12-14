@@ -8,16 +8,16 @@ export interface CartItem {
 
 @Service()
 export class CartService {
-  // key Local Storage untuk menyimpan keranjang yang belum checkout
+  //key Local Storage untuk menyimpan keranjang yang belum checkout
   private readonly STORAGE_KEY = 'simobile_cart';
   cart: CartItem[] = [];
 
-  // langsung muat keranjang dari Local Storage saat aplikasi dibuka
+  //langsung muat keranjang dari Local Storage saat aplikasi dibuka
   constructor() {
     this.muatDariLocalStorage();
   }
 
-  // baca JSON array keranjang dari Local Storage
+  //baca JSON array keranjang dari Local Storage
   private muatDariLocalStorage() {
     try {
       const saved = localStorage.getItem(this.STORAGE_KEY);
@@ -32,7 +32,7 @@ export class CartService {
     }
   }
 
-  // simpan setiap perubahan keranjang ke Local Storage
+  //simpan setiap perubahan keranjang ke Local Storage
   private simpanKeLocalStorage() {
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.cart));
   }
@@ -41,7 +41,7 @@ export class CartService {
     return this.cart;
   }
 
-  // ambil jumlah item tertentu yang sudah berada di keranjang
+  //ambil jumlah item tertentu yang sudah berada di keranjang
   ambilQtyDiKeranjang(productId: number): number {
     for (let i = 0; i < this.cart.length; i++) {
       if (this.cart[i].product.id === productId) {
@@ -51,13 +51,13 @@ export class CartService {
     return 0;
   }
 
-  // hitung stok tersisa tanpa merusak angka stok asli yang datang dari REST API
+  //hitung stok tersisa tanpa merusak angka stok asli yang datang dari REST API
   ambilSisaStok(product: Product): number {
     return Math.max(0, product.stock - this.ambilQtyDiKeranjang(product.id));
   }
 
   tambahKeranjang(product: Product) {
-    // cek batas stok berdasarkan API dikurangi isi keranjang
+    //cek batas stok berdasarkan API dikurangi isi keranjang
     if (this.ambilSisaStok(product) <= 0) {
       return;
     }
@@ -76,10 +76,10 @@ export class CartService {
       this.cart.push({ product: { ...product }, quantity: 1 });
     }
 
-    this.simpanKeLocalStorage(); // persist ke Local Storage
+    this.simpanKeLocalStorage(); //persist ke Local Storage
   }
 
-  // helper pengurangan qty yang konsisten menyimpan ke Local Storage
+  //helper pengurangan qty yang konsisten menyimpan ke Local Storage
   kurangiQtyKeranjang(productId: number) {
     for (let i = 0; i < this.cart.length; i++) {
       if (this.cart[i].product.id === productId) {
@@ -101,7 +101,7 @@ export class CartService {
         break;
       }
     }
-    this.simpanKeLocalStorage(); // perbarui Local Storage setelah item dihapus
+    this.simpanKeLocalStorage(); //perbarui Local Storage setelah item dihapus
   }
 
   hitungTotal(): number {
@@ -114,6 +114,6 @@ export class CartService {
 
   kosongkanKeranjang() {
     this.cart.length = 0;
-    localStorage.removeItem(this.STORAGE_KEY); // hapus data keranjang di Local Storage setelah checkout
+    localStorage.removeItem(this.STORAGE_KEY); //hapus data keranjang di Local Storage setelah checkout
   }
 }

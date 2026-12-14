@@ -1,5 +1,5 @@
 <ion-app>
-  <!-- Splash Screen Overlay saat aplikasi pertama kali dijalankan -->
+  <!--tampilan splash screen saat awal buka-->
   <div *ngIf="showSplash" class="splash-overlay">
     <img src="assets/icon/favicon.png" alt="Logo SIMOBILE" class="splash-logo" />
     <h1 style="margin: 0; font-size: 24px; font-weight: bold;">SIMOBILE</h1>
@@ -7,6 +7,7 @@
     <ion-spinner name="crescent" color="light"></ion-spinner>
   </div>
 
+  <!--menu samping (drawer)-->
   <ion-menu auto-hide="true" contentId="main-content">
     <ion-header>
       <ion-toolbar color="primary">
@@ -20,28 +21,16 @@
           <ion-label color="medium" style="font-size: 13px; font-weight: bold;">Menu Utama</ion-label>
         </ion-list-header>
         <ion-menu-toggle>
-          <ion-item routerLink="/profil">
-            <ion-icon name="person" slot="start"></ion-icon>
-            <ion-label>Profil Saya</ion-label>
-          </ion-item>
-          <ion-item routerLink="/dashboard">
-            <ion-icon name="home" slot="start"></ion-icon>
-            <ion-label>Dashboard</ion-label>
-          </ion-item>
-          <ion-item routerLink="/produk">
-            <ion-icon name="cube" slot="start"></ion-icon>
-            <ion-label>Daftar Produk</ion-label>
+          <ion-item routerLink="/pengaturan">
+            <ion-icon name="settings" slot="start" color="primary"></ion-icon>
+            <ion-label>Pengaturan</ion-label>
           </ion-item>
           <ion-item routerLink="/produkform">
-            <ion-icon name="add-circle" slot="start"></ion-icon>
+            <ion-icon name="add-circle" slot="start" color="primary"></ion-icon>
             <ion-label>Tambah Produk</ion-label>
           </ion-item>
-          <ion-item routerLink="/riwayattransaksi">
-            <ion-icon name="receipt" slot="start"></ion-icon>
-            <ion-label>Riwayat Transaksi</ion-label>
-          </ion-item>
 
-          <!-- menu menuju Peta Cabang Leaflet -->
+          <!--menu ke halaman peta cabang-->
           <ion-item routerLink="/cabang">
             <ion-icon name="map" slot="start" color="primary"></ion-icon>
             <ion-label>Lokasi Cabang</ion-label>
@@ -50,16 +39,12 @@
           <ion-list-header>
             <ion-label color="medium" style="font-size: 13px; font-weight: bold;">Lainnya</ion-label>
           </ion-list-header>
-          <ion-item routerLink="/pengaturan">
-            <ion-icon name="settings" slot="start"></ion-icon>
-            <ion-label>Pengaturan</ion-label>
-          </ion-item>
           <ion-item routerLink="/tentang">
-            <ion-icon name="information-circle" slot="start"></ion-icon>
+            <ion-icon name="information-circle" slot="start" color="primary"></ion-icon>
             <ion-label>Tentang Aplikasi</ion-label>
           </ion-item>
 
-          <!-- menu status offline/online menuju halaman fallback -->
+          <!--menu status koneksi offline/online-->
           <ion-item routerLink="/offline">
             <ion-icon [name]="isOffline ? 'cloud-offline' : 'cloud-done'" slot="start" [color]="isOffline ? 'warning' : 'success'"></ion-icon>
             <ion-label>{{ isOffline ? 'Status: Offline' : 'Status: Online' }}</ion-label>
@@ -69,8 +54,10 @@
     </ion-content>
   </ion-menu>
 
+  <!--wadah halaman aktif-->
   <ion-router-outlet id="main-content"></ion-router-outlet>
 
+  <!--menu tab navigasi bawah-->
   <ion-tabs>
     <ion-tab-bar slot="bottom">
       <ion-tab-button tab="dashboard">

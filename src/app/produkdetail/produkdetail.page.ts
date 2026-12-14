@@ -29,6 +29,7 @@ export class ProdukdetailPage implements OnInit {
   ) { }
 
   ngOnInit() {
+    //baca parameter :id produk dari URL
     this.route.params.subscribe(params => {
       this.requestedId = params['id'] || '';
       this.muatDetail(this.requestedId);
@@ -41,6 +42,7 @@ export class ProdukdetailPage implements OnInit {
     }
   }
 
+  //cek validitas :id agar tidak blank page
   async muatDetail(rawId: string) {
     this.isLoading = true;
     this.errorMessage = '';
@@ -98,6 +100,7 @@ export class ProdukdetailPage implements OnInit {
     return total;
   }
 
+  //tanya konfirmasi lalu hapus produk di server
   async konfirmasiHapus() {
     if (!this.product) return;
     const target = this.product;

@@ -4,6 +4,7 @@
       <ion-back-button defaultHref="/produk"></ion-back-button>
     </ion-buttons>
     <ion-title>Detail Produk</ion-title>
+    <!--tombol hapus, tambah, dan keranjang-->
     <ion-buttons slot="end">
       <ion-button *ngIf="product" color="danger" fill="solid" shape="round" (click)="konfirmasiHapus()"
         aria-label="Hapus produk" style="margin-right: 6px; border-radius: 8px;">
@@ -27,12 +28,13 @@
 </ion-header>
 
 <ion-content class="ion-padding">
- 
+  <!--animasi loading-->
   <div *ngIf="isLoading" class="ion-text-center ion-padding" style="margin-top: 40px;">
     <ion-spinner name="crescent" color="primary"></ion-spinner>
     <p style="color: var(--ion-color-medium);">Memuat detail produk...</p>
   </div>
 
+  <!--tampilan jika produk tidak ditemukan-->
   <div *ngIf="!isLoading && !product" class="ion-text-center slide-up" style="margin-top: 50px;">
     <ion-card>
       <ion-card-content style="padding: 28px 20px;">
@@ -49,6 +51,7 @@
     </ion-card>
   </div>
 
+  <!--info lengkap produk dan tombol aksi-->
   <div *ngIf="!isLoading && product" class="slide-up">
     <ion-card *ngIf="isOfflineCache" color="warning" style="margin: 0 0 12px 0;">
       <ion-card-content style="padding: 8px 14px; font-size: 12px;">

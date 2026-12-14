@@ -1,8 +1,8 @@
-import { Service, inject } from '@angular/core'; // tambah inject sesuai Angular 22
-import { HttpClient, HttpHeaders } from '@angular/common/http'; // HTTP client untuk REST API
-import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs'; // Observable & sinkronisasi status jaringan
-import { environment } from '../../environments/environment'; // alamat server terpusat
-import { Dexieservice, PendingProduct } from './dexie'; // service IndexedDB offline
+import { Service, inject } from '@angular/core'; //pakai inject() untuk dependency injection
+import { HttpClient, HttpHeaders } from '@angular/common/http'; //HTTP client untuk REST API
+import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs'; //Observable & sinkronisasi status jaringan
+import { environment } from '../../environments/environment'; //alamat server terpusat
+import { Dexieservice, PendingProduct } from './dexie'; //service IndexedDB offline
 
 export interface Product {
   id: number;
@@ -15,7 +15,7 @@ export interface Product {
   image: string;
 }
 
-// interface data cabang untuk halaman Peta Leaflet
+//interface data cabang untuk halaman Peta Leaflet
 export interface Branch {
   id: number;
   name: string;
@@ -28,12 +28,12 @@ export interface Branch {
 
 @Service()
 export class ProductService {
-  // inject HttpClient & Dexieservice serta hapus array dummy lokal UTS
+  //inject HttpClient dan Dexieservice
   private readonly http = inject(HttpClient);
   private readonly dexie = inject(Dexieservice);
   private readonly baseUrl = environment.apiUrl;
 
-  // stream status online/offline agar halaman Produk bisa auto-refresh saat internet menyala
+  //stream status online/offline agar halaman Produk bisa auto-refresh saat internet menyala
   private onlineSubject = new BehaviorSubject<boolean>(navigator.onLine);
   isOnline$ = this.onlineSubject.asObservable();
 
@@ -41,12 +41,12 @@ export class ProductService {
     this.onlineSubject.next(status);
   }
 
-  // GET semua produk dari PHP API
+  //GET semua produk dari PHP API
   ambilSemuaProduk(): Observable<any> {
     return this.http.get(`${this.baseUrl}/products.php`);
   }
 
-  // ambil produk dari server dan simpan ke IndexedDB, fallback ke cache jika offline
+  //ambil produk dari server dan simpan ke IndexedDB, fallback ke cache jika offline
   async ambilProdukDenganCache(): Promise<{ products: Product[]; fromCache: boolean; errorMsg: string }> {
     try {
       const res: any = await firstValueFrom(this.ambilSemuaProduk());
@@ -82,12 +82,12 @@ export class ProductService {
     }
   }
 
-  // GET detail 1 produk berdasarkan ID dari server
+  //GET detail 1 produk berdasarkan ID dari server
   ambilProdukId(id: number): Observable<any> {
     return this.http.get(`${this.baseUrl}/product_detail.php?id=${id}`);
   }
 
-  // ambil detail produk dengan validasi ID dan fallback IndexedDB saat offline
+  //ambil detail produk dengan validasi ID dan fallback IndexedDB saat offline
   async ambilProdukDetailDenganCache(id: number): Promise<{ product?: Product; fromCache: boolean; errorMsg: string }> {
     if (isNaN(id) || id <= 0) {
       return { product: undefined, fromCache: false, errorMsg: 'ID produk tidak valid.' };
@@ -134,7 +134,7 @@ export class ProductService {
     }
   }
 
-  // POST tambah produk ke MySQL lewat new_product.php
+  //POST tambah produk ke MySQL lewat new_product.php
   tambahProduk(
     name: string,
     image: string,
@@ -156,12 +156,12 @@ export class ProductService {
     return this.http.post(`${this.baseUrl}/new_product.php`, body.toString(), { headers });
   }
 
-  // antrean IndexedDB jika tambah produk dilakukan saat internet mati
+  //antrean IndexedDB jika tambah produk dilakukan saat internet mati
   async simpanAntreanProdukOffline(item: PendingProduct): Promise<void> {
     await this.dexie.tambahAntreanProduk(item);
   }
 
-  // kirim antrean offline dan segarkan cache begitu koneksi menyala kembali
+  //kirim antrean offline dan segarkan cache begitu koneksi menyala kembali
   async sinkronkanAntreanDanCache(): Promise<number> {
     let synced = 0;
     const pendingList = await this.dexie.ambilAntreanProduk();
@@ -183,7 +183,7 @@ export class ProductService {
           synced++;
         }
       } catch (e) {
-        // Biarkan di antrean jika pengiriman gagal
+        //Biarkan di antrean jika pengiriman gagal
       }
     }
 
@@ -191,7 +191,7 @@ export class ProductService {
     return synced;
   }
 
-  // POST update produk ke MySQL lewat update_product.php
+  //POST update produk ke MySQL lewat update_product.php
   ubahProduk(
     id: number,
     name: string,
@@ -215,7 +215,7 @@ export class ProductService {
     return this.http.post(`${this.baseUrl}/update_product.php`, body.toString(), { headers });
   }
 
-  // POST hapus produk dari MySQL lewat delete_product.php
+  //POST hapus produk dari MySQL lewat delete_product.php
   hapusProduk(id: number): Observable<any> {
     const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
     const body = new URLSearchParams();
@@ -223,7 +223,7 @@ export class ProductService {
     return this.http.post(`${this.baseUrl}/delete_product.php`, body.toString(), { headers });
   }
 
-  // POST upload foto base64 dari Kamera ke upload_image.php
+  //POST upload foto base64 dari Kamera ke upload_image.php
   unggahGambar(p_name: string, p_base64: string): Observable<any> {
     const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
     const body = new URLSearchParams();
@@ -232,12 +232,12 @@ export class ProductService {
     return this.http.post(`${this.baseUrl}/upload_image.php`, body.toString(), { headers });
   }
 
-  // GET daftar lokasi cabang toko untuk peta Leaflet
+  //GET daftar lokasi cabang toko untuk peta Leaflet
   ambilSemuaCabang(): Observable<any> {
     return this.http.get(`${this.baseUrl}/branches.php`);
   }
 
-  // ambil cabang beserta fallback cache IndexedDB jika offline
+  //ambil cabang beserta fallback cache IndexedDB jika offline
   async ambilCabangDenganCache(): Promise<{ branches: Branch[]; fromCache: boolean; errorMsg: string }> {
     try {
       const res: any = await firstValueFrom(this.ambilSemuaCabang());

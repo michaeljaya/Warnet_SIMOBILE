@@ -8,6 +8,7 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <!--foto profil dan info toko-->
   <div class="ion-text-center slide-up" style="margin-top: 30px;">
     <ion-avatar style="width: 100px; height: 100px; margin: 0 auto;">
       <img src="assets/buMarni.jpg" />
@@ -15,12 +16,13 @@
     <h2 style="font-weight: bold; margin-bottom: 5px;">Bu Marni</h2>
     <p style="color: var(--ion-color-medium); margin-top: 0;">Toko Makmur Jaya</p>
 
+    <!--daftar biodata pemilik toko-->
     <ion-list style="margin-top: 30px; text-align: left; background: transparent;" lines="full">
       <ion-item>
         <ion-icon name="person-outline" slot="start" color="medium"></ion-icon>
         <ion-label>
           <h3 style="font-size: 13px; color: var(--ion-color-medium);">Nama Lengkap</h3>
-          <p style="font-size: 16px; font-weight: 500; color: var(--ion-text-color);"> Bu Marni</p>
+          <p style="font-size: 16px; font-weight: 500; color: var(--ion-text-color);">Bu Marni</p>
         </ion-label>
       </ion-item>
 
@@ -49,10 +51,9 @@
           <p style="font-size: 16px; font-weight: 500; color: var(--ion-text-color);">bumarni.makmur@gmail.com</p>
         </ion-label>
       </ion-item>
-
     </ion-list>
 
-    <!-- Tombol Logout -->
+    <!--tombol logout dan dialog konfirmasi-->
     <ion-button id="logout-alert" expand="block" color="danger" fill="solid" style="margin-top: 30px;">
       <ion-icon name="log-out-outline" slot="start"></ion-icon>
       Logout

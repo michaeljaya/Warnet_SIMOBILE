@@ -9,14 +9,15 @@
 
 <ion-content class="ion-padding">
   <div class="slide-up">
+    <!--form input data produk baru-->
     <ion-list>
-
       <ion-item>
         <ion-input label="Nama Produk" labelPlacement="stacked" [(ngModel)]="nama"
           placeholder="Masukkan nama produk (min. 3 karakter)"></ion-input>
         <ion-checkbox slot="end" [checked]="namaValid" disabled="true"></ion-checkbox>
       </ion-item>
 
+      <!--pilihan sumber foto URL atau kamera-->
       <ion-item>
         <ion-label position="stacked">Sumber Foto Produk</ion-label>
         <ion-radio-group [(ngModel)]="imageType" style="display: flex; gap: 20px; padding: 8px 0;">
@@ -90,6 +91,7 @@
       </ion-item>
     </ion-list>
 
+    <!--tombol simpan produk-->
     <div style="padding: 15px 0;">
       <ion-button (click)="simpanProduk()" [disabled]="!formValid || isSaving" expand="block" color="primary">
         Simpan Produk

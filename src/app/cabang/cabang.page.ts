@@ -29,6 +29,7 @@ export class CabangPage implements OnInit {
     this.muatCabangDanPeta();
   }
 
+  //hapus peta saat keluar halaman
   ionViewWillLeave() {
     if (this.map) {
       this.map.remove();
@@ -37,6 +38,7 @@ export class CabangPage implements OnInit {
     }
   }
 
+  //ambil data cabang lalu tampilkan peta
   async muatCabangDanPeta() {
     this.isLoading = true;
     this.errorMessage = '';
@@ -59,6 +61,7 @@ export class CabangPage implements OnInit {
     }
   }
 
+  //pasang peta OSM dan pin cabang
   private inisialisasiPeta() {
     if (this.map) {
       this.map.remove();
@@ -98,11 +101,13 @@ export class CabangPage implements OnInit {
       this.branchMarkers[b.id] = marker;
     }
 
+    //hitung ulang ukuran peta
     setTimeout(() => {
       this.map?.invalidateSize();
     }, 250);
   }
 
+  //ambil GPS lokasi user saat ini
   private ambilLokasiSaya() {
     if (navigator.geolocation && this.map) {
       navigator.geolocation.getCurrentPosition(
@@ -127,6 +132,7 @@ export class CabangPage implements OnInit {
     }
   }
 
+  //arahkan peta ke cabang yang dipilih
   fokusCabang(branch: Branch) {
     if (this.map) {
       this.map.flyTo([branch.latitude, branch.longitude], 15);
