@@ -52,7 +52,8 @@
           placeholder="https://example.com/gambar.jpg"></ion-input>
       </ion-item>
       <ion-item *ngIf="imageType === 'URL' && editGambar">
-        <img [src]="editGambar" alt="Preview Gambar" style="max-width: 220px; max-height: 150px; margin: 8px auto; object-fit: contain;" />
+        <img [src]="editGambar" alt="Preview Gambar"
+          style="max-width: 220px; max-height: 150px; margin: 8px auto; object-fit: contain;" />
       </ion-item>
 
       <ion-item *ngIf="imageType === 'Camera'">
@@ -70,7 +71,8 @@
         </div>
       </ion-item>
       <ion-item *ngIf="imageType === 'Camera' && base64">
-        <img [src]="base64" alt="Preview Foto Baru" style="max-width: 220px; max-height: 150px; margin: 8px auto; object-fit: contain;" />
+        <img [src]="base64" alt="Preview Foto Baru"
+          style="max-width: 220px; max-height: 150px; margin: 8px auto; object-fit: contain;" />
       </ion-item>
 
       <ion-item>
@@ -86,17 +88,20 @@
       </ion-item>
 
       <ion-item>
-        <ion-input label="Harga Beli" labelPlacement="stacked" [(ngModel)]="editHargaBeli" type="number" placeholder="0"></ion-input>
+        <ion-input label="Harga Beli" labelPlacement="stacked" [(ngModel)]="editHargaBeli" type="number"
+          placeholder="0"></ion-input>
         <ion-checkbox slot="end" [checked]="hargaBeliValid" disabled="true"></ion-checkbox>
       </ion-item>
 
       <ion-item>
-        <ion-input label="Harga Jual" labelPlacement="stacked" [(ngModel)]="editHargaJual" type="number" placeholder="0"></ion-input>
+        <ion-input label="Harga Jual" labelPlacement="stacked" [(ngModel)]="editHargaJual" type="number"
+          placeholder="0"></ion-input>
         <ion-checkbox slot="end" [checked]="hargaJualValid" disabled="true"></ion-checkbox>
       </ion-item>
 
       <ion-item>
-        <ion-input label="Stok" labelPlacement="stacked" [(ngModel)]="editStok" type="number" placeholder="0"></ion-input>
+        <ion-input label="Stok" labelPlacement="stacked" [(ngModel)]="editStok" type="number"
+          placeholder="0"></ion-input>
         <ion-checkbox slot="end" [checked]="stokValid" disabled="true"></ion-checkbox>
       </ion-item>
 
@@ -108,8 +113,8 @@
     </ion-list>
 
     <!--tombol simpan perubahan produk-->
-    <div style="padding: 15px 0;">
-      <ion-button (click)="perbaruiProduk()" [disabled]="!formValid" expand="block" color="primary">
+    <div>
+      <ion-button (click)="perbaruiProduk()" [disabled]="!formValid || isSaving" expand="block" color="primary">
         Update Produk
       </ion-button>
     </div>

@@ -41,6 +41,27 @@ export class CartService {
     return this.cart;
   }
 
+  //perbarui harga, nama, dan batas stok keranjang sesuai data server terbaru
+  //ini method fgnsinya kalau brng udh di CO dikeranjang, semisal ada perubahan harga dari server langsung update
+  sinkronkanDenganProduk(products: Product[]) {
+    if (!Array.isArray(products) || products.length === 0) return;
+
+    const updatedCart: CartItem[] = [];
+    for (let i = 0; i < this.cart.length; i++) {
+      const item = this.cart[i];
+      if (!item || !item.product) continue;
+      const latest = products.find(p => p.id === item.product.id);
+      if (!latest || latest.stock <= 0) {
+        continue; //hapus dari keranjang jika produk sudah dihapus atau stok habis
+      }
+      const adjustedQty = Math.min(item.quantity, latest.stock);
+      updatedCart.push({ product: { ...latest }, quantity: adjustedQty });
+    }
+
+    this.cart = updatedCart;
+    this.simpanKeLocalStorage();
+  }
+
   //ambil jumlah item tertentu yang sudah berada di keranjang
   ambilQtyDiKeranjang(productId: number): number {
     for (let i = 0; i < this.cart.length; i++) {

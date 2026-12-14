@@ -29,7 +29,13 @@ export class ProdukformPage implements OnInit {
   get kategoriValid(): boolean { return this.kategori.length > 0; }
   get hargaBeliValid(): boolean { return this.hargaBeli > 0; }
   get hargaJualValid(): boolean { return this.hargaJual > 0; }
-  get stokValid(): boolean { return this.stok >= 0; }
+  get stokValid(): boolean {
+    return this.stok !== null
+      && this.stok !== undefined
+      && String(this.stok).trim() !== ''
+      && !isNaN(Number(this.stok))
+      && Number(this.stok) >= 0;
+  }
   get deskripsiValid(): boolean { return this.deskripsi.trim().length > 0; }
   get formValid(): boolean {
     return this.namaValid && this.kategoriValid && this.hargaBeliValid
@@ -46,26 +52,15 @@ export class ProdukformPage implements OnInit {
 
   ngOnInit() { }
 
-  //cek izin kamera lalu ambil foto
+  //ambil foto dari kamera/galeri dan tangani jika izin ditolak
   async ambilFoto(sourceType: 'camera' | 'gallery' = 'camera') {
     this.cameraError = '';
 
     try {
-      try {
-        const perm = await Camera.checkPermissions();
-        if (sourceType === 'camera' && perm.camera === 'denied') {
-          const req = await Camera.requestPermissions({ permissions: ['camera'] });
-          if (req.camera === 'denied') {
-            await this.tampilkanErrorIzinKamera('Izin akses kamera ditolak oleh pengguna. Aktifkan izin kamera pada pengaturan browser/HP atau gunakan Link URL.');
-            return;
-          }
-        }
-      } catch {
-        
-      }
-
       const image = await Camera.getPhoto({
         quality: 60,
+        width: 1024,
+        height: 1024,
         allowEditing: false,
         resultType: CameraResultType.Base64,
         source: sourceType === 'camera' ? CameraSource.Camera : CameraSource.Photos,
@@ -91,6 +86,7 @@ export class ProdukformPage implements OnInit {
     }
   }
 
+  //tawarkan pindah ke mode Link URL jika kamera gagal
   private async tampilkanErrorIzinKamera(pesan: string) {
     this.cameraError = pesan;
     const alert = await this.alertCtrl.create({
@@ -121,26 +117,30 @@ export class ProdukformPage implements OnInit {
     await loading.present();
 
     if (!navigator.onLine) {
-      const localImage = this.imageType === 'Camera' ? this.base64 : this.gambar;
-      await this.productService.simpanAntreanProdukOffline({
-        name: this.nama.trim(),
-        image: localImage,
-        category: this.kategori,
-        buyPrice: Number(this.hargaBeli),
-        sellPrice: Number(this.hargaJual),
-        stock: Number(this.stok),
-        description: this.deskripsi.trim(),
-        createdAt: new Date().toISOString()
-      });
-      await loading.dismiss();
-      this.isSaving = false;
+      try {
+        const localImage = this.imageType === 'Camera' ? this.base64 : this.gambar;
+        await this.productService.simpanAntreanProdukOffline({
+          name: this.nama.trim(),
+          image: localImage,
+          category: this.kategori,
+          buyPrice: Number(this.hargaBeli),
+          sellPrice: Number(this.hargaJual),
+          stock: Number(this.stok),
+          description: this.deskripsi.trim(),
+          createdAt: new Date().toISOString()
+        });
+        await loading.dismiss();
+        this.isSaving = false;
 
-      const offlineAlert = await this.alertCtrl.create({
-        header: 'Disimpan di Antrean Offline',
-        message: 'Koneksi sedang terputus. Produk disimpan di IndexedDB dan akan disinkronkan otomatis ke server saat internet kembali.',
-        buttons: [{ text: 'OK', handler: () => { this.aturUlangForm(); this.router.navigate(['/produk']); } }]
-      });
-      await offlineAlert.present();
+        const offlineAlert = await this.alertCtrl.create({
+          header: 'Disimpan di Antrean Offline',
+          message: 'Koneksi sedang terputus. Produk disimpan di IndexedDB dan akan disinkronkan otomatis ke server saat internet kembali.',
+          buttons: [{ text: 'OK', handler: () => { this.aturUlangForm(); this.router.navigate(['/produk']); } }]
+        });
+        await offlineAlert.present();
+      } catch (err) {
+        await this.gagalSimpan(loading, 'Gagal menyimpan produk ke antrean offline IndexedDB.');
+      }
       return;
     }
 

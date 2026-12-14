@@ -24,6 +24,7 @@ export class ProdukeditPage implements OnInit {
   base64: string = '';
   cameraError: string = '';
   isLoading: boolean = false;
+  isSaving: boolean = false;
   produkDitemukan: boolean = false;
   errorMessage: string = '';
 
@@ -31,7 +32,13 @@ export class ProdukeditPage implements OnInit {
   get kategoriValid(): boolean { return this.editKategori.length > 0; }
   get hargaBeliValid(): boolean { return this.editHargaBeli > 0; }
   get hargaJualValid(): boolean { return this.editHargaJual > 0; }
-  get stokValid(): boolean { return this.editStok >= 0; }
+  get stokValid(): boolean {
+    return this.editStok !== null
+      && this.editStok !== undefined
+      && String(this.editStok).trim() !== ''
+      && !isNaN(Number(this.editStok))
+      && Number(this.editStok) >= 0;
+  }
   get deskripsiValid(): boolean { return this.editDeskripsi.trim().length > 0; }
   get formValid(): boolean {
     return this.namaValid && this.kategoriValid && this.hargaBeliValid
@@ -70,33 +77,42 @@ export class ProdukeditPage implements OnInit {
     }
 
     this.editId = id;
-    const hasil = await this.productService.ambilProdukDetailDenganCache(id);
-    if (hasil.product) {
-      this.produkDitemukan = true;
-      this.editNama = hasil.product.name;
-      this.editGambar = hasil.product.image;
-      this.editKategori = hasil.product.category;
-      this.editHargaBeli = hasil.product.buyPrice;
-      this.editHargaJual = hasil.product.sellPrice;
-      this.editStok = hasil.product.stock;
-      this.editDeskripsi = hasil.product.description;
-    } else {
-      this.errorMessage = hasil.errorMsg || `Produk dengan ID #${id} tidak ditemukan.`;
+    try {
+      const hasil = await this.productService.ambilProdukDetailDenganCache(id);
+      if (hasil.product) {
+        this.produkDitemukan = true;
+        this.editNama = hasil.product.name;
+        this.editGambar = hasil.product.image;
+        this.editKategori = hasil.product.category;
+        this.editHargaBeli = hasil.product.buyPrice;
+        this.editHargaJual = hasil.product.sellPrice;
+        this.editStok = hasil.product.stock;
+        this.editDeskripsi = hasil.product.description;
+      } else {
+        this.errorMessage = hasil.errorMsg || `Produk dengan ID #${id} tidak ditemukan.`;
+      }
+    } catch (err) {
+      this.errorMessage = 'Gagal memuat data produk untuk diedit.';
+    } finally {
+      this.isLoading = false;
+      this.cdr.detectChanges();
     }
-
-    this.isLoading = false;
-    this.cdr.detectChanges();
   }
 
-  //ambil foto baru dari kamera atau galeri
+  //ambil foto dari kamera/galeri dengan batas 1024px dan tangani penolakan izin
   async ambilFoto(sourceType: 'camera' | 'gallery' = 'camera') {
     this.cameraError = '';
+
     try {
       const image = await Camera.getPhoto({
         quality: 60,
+        width: 1024,
+        height: 1024,
+        allowEditing: false,
         resultType: CameraResultType.Base64,
         source: sourceType === 'camera' ? CameraSource.Camera : CameraSource.Photos,
       });
+
       if (image && image.base64String) {
         const format = image.format || 'png';
         this.base64 = `data:image/${format};base64,${image.base64String}`;
@@ -105,18 +121,53 @@ export class ProdukeditPage implements OnInit {
     } catch (err: any) {
       const msg = (err?.message || '').toLowerCase();
       if (msg.includes('denied') || msg.includes('permission') || msg.includes('notallowederror')) {
-        this.cameraError = 'Izin kamera ditolak. Silakan aktifkan izin kamera atau pilih Link URL.';
+        await this.tampilkanErrorIzinKamera(
+          'Akses kamera ditolak! Anda tetap bisa memakai pilihan "Link URL" atau mengizinkan akses kamera di pengaturan.'
+        );
+      } else if (msg.includes('cancel')) {
+        this.cameraError = 'Pengambilan foto dibatalkan.';
       } else {
-        this.cameraError = 'Kamera dibatalkan atau gagal diakses.';
+        await this.tampilkanErrorIzinKamera('Kamera tidak tersedia atau gagal dibuka: ' + (err?.message || 'Error tidak diketahui'));
       }
       this.cdr.detectChanges();
     }
   }
 
+  //tawarkan pindah ke mode Link URL jika kamera gagal
+  private async tampilkanErrorIzinKamera(pesan: string) {
+    this.cameraError = pesan;
+    const alert = await this.alertCtrl.create({
+      header: 'Akses Kamera Ditolak / Gagal',
+      message: pesan,
+      buttons: [
+        {
+          text: 'Gunakan Link URL',
+          handler: () => {
+            this.imageType = 'URL';
+            this.cdr.detectChanges();
+          }
+        },
+        { text: 'Tutup', role: 'cancel' }
+      ]
+    });
+    await alert.present();
+  }
+
   //upload foto baru (jika ada) lalu update
   async perbaruiProduk() {
-    if (!this.formValid || !this.produkDitemukan) return;
+    if (!this.formValid || !this.produkDitemukan || this.isSaving) return;
 
+    if (!navigator.onLine) {
+      const offlineAlert = await this.alertCtrl.create({
+        header: 'Butuh Koneksi Internet',
+        message: 'Perubahan data produk hanya dapat disimpan saat perangkat online.',
+        buttons: ['OK']
+      });
+      await offlineAlert.present();
+      return;
+    }
+
+    this.isSaving = true;
     const loading = await this.loadingCtrl.create({ message: 'Memperbarui produk...' });
     await loading.present();
 
@@ -150,6 +201,7 @@ export class ProdukeditPage implements OnInit {
     ).subscribe({
       next: async (res: any) => {
         await loading.dismiss();
+        this.isSaving = false;
         if (res && res.result === 'success') {
           const ok = await this.alertCtrl.create({
             header: 'Berhasil',
@@ -172,6 +224,7 @@ export class ProdukeditPage implements OnInit {
 
   private async tampilkanError(loading: HTMLIonLoadingElement, pesan: string) {
     await loading.dismiss();
+    this.isSaving = false;
     const alert = await this.alertCtrl.create({
       header: 'Error',
       message: pesan,

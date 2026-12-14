@@ -49,6 +49,13 @@ export class TransaksiPage implements OnInit {
     this.branches = res.branches;
     if (this.branches.length > 0 && !this.branches.some(b => b.id === this.selectedBranchId)) {
       this.selectedBranchId = this.branches[0].id;
+    } else if (this.branches.length === 0 && res.errorMsg) {
+      const errAlert = await this.alertController.create({
+        header: 'Gagal Memuat Cabang',
+        message: res.errorMsg,
+        buttons: ['OK']
+      });
+      await errAlert.present();
     }
     this.cdr.markForCheck();
   }

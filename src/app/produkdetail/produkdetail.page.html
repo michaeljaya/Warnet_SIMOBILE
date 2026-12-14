@@ -95,7 +95,7 @@
       </ion-card-content>
 
       <div style="padding: 0 15px 15px 15px;">
-        <ion-button *ngIf="dapatkanQtyKeranjang() === 0" expand="block" color="primary" (click)="tambahKeKeranjang()"
+        <ion-button *ngIf="dapatkanQtyKeranjang() === 0" expand="block" fill="outline" color="primary" (click)="tambahKeKeranjang()"
           [disabled]="sisaStok() === 0">
           {{ sisaStok() === 0 ? 'Stok Habis' : '+ Keranjang' }}
         </ion-button>
@@ -115,7 +115,7 @@
           </ion-button>
         </div>
 
-        <ion-button expand="block" fill="outline" color="primary" [routerLink]="['/produkedit', product.id]"
+        <ion-button expand="block" color="primary" [routerLink]="['/produkedit', product.id]"
           class="ion-margin-top">
           Edit Produk
         </ion-button>

@@ -105,8 +105,10 @@ export class TransactionService {
   saringTransaksiHariIni(allTx: Transaction[]): Transaction[] {
     const today = new Date();
     return allTx.filter(t => {
-      const d = new Date(t.date);
-      return d.getDate() === today.getDate() &&
+      const safeDateStr = typeof t.date === 'string' ? t.date.replace(' ', 'T') : t.date;
+      const d = new Date(safeDateStr);
+      return !isNaN(d.getTime()) &&
+        d.getDate() === today.getDate() &&
         d.getMonth() === today.getMonth() &&
         d.getFullYear() === today.getFullYear();
     });

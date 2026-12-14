@@ -57,17 +57,21 @@ export class ProdukdetailPage implements OnInit {
       return;
     }
 
-    const hasil = await this.productService.ambilProdukDetailDenganCache(id);
-    this.product = hasil.product;
-    this.isOfflineCache = hasil.fromCache;
-    if (!this.product) {
-      this.errorMessage = hasil.errorMsg || `Produk dengan ID #${id} tidak ditemukan.`;
-    } else if (hasil.fromCache) {
-      this.errorMessage = hasil.errorMsg;
+    try {
+      const hasil = await this.productService.ambilProdukDetailDenganCache(id);
+      this.product = hasil.product;
+      this.isOfflineCache = hasil.fromCache;
+      if (!this.product) {
+        this.errorMessage = hasil.errorMsg || `Produk dengan ID #${id} tidak ditemukan.`;
+      } else if (hasil.fromCache) {
+        this.errorMessage = hasil.errorMsg;
+      }
+    } catch (err) {
+      this.errorMessage = 'Gagal memuat detail produk.';
+    } finally {
+      this.isLoading = false;
+      this.cdr.detectChanges();
     }
-
-    this.isLoading = false;
-    this.cdr.detectChanges();
   }
 
   sisaStok(): number {

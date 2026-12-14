@@ -44,14 +44,20 @@ export class CabangPage implements OnInit {
     this.errorMessage = '';
     this.cdr.markForCheck();
 
-    const res = await this.productService.ambilCabangDenganCache();
-    this.branches = res.branches;
-    if (res.errorMsg && this.branches.length === 0) {
-      this.errorMessage = res.errorMsg;
+    try {
+      const res = await this.productService.ambilCabangDenganCache();
+      this.branches = res.branches;
+      if (res.errorMsg && this.branches.length === 0) {
+        this.errorMessage = res.errorMsg;
+      }
+    } catch (err) {
+      if (this.branches.length === 0) {
+        this.errorMessage = 'Gagal memuat data lokasi cabang.';
+      }
+    } finally {
+      this.isLoading = false;
+      this.cdr.detectChanges();
     }
-
-    this.isLoading = false;
-    this.cdr.detectChanges();
 
     if (this.branches.length > 0) {
       setTimeout(() => {

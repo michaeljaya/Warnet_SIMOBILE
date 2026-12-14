@@ -30,17 +30,23 @@ export class RiwayattransaksiPage implements OnInit {
 
   //ambil riwayat transaksi Nested JSON dari API + cache offline
   async muatTransaksi() {
-    this.isLoading = true;
+    this.isLoading = this.transactions.length === 0;
     this.errorMessage = '';
     this.cdr.markForCheck();
 
-    const hasil = await this.txService.ambilTransaksiDenganCache();
-    this.transactions = hasil.transactions;
-    this.isOfflineCache = hasil.fromCache;
-    this.errorMessage = hasil.errorMsg;
-
-    this.isLoading = false;
-    this.cdr.detectChanges();
+    try {
+      const hasil = await this.txService.ambilTransaksiDenganCache();
+      this.transactions = hasil.transactions;
+      this.isOfflineCache = hasil.fromCache;
+      this.errorMessage = hasil.errorMsg;
+    } catch (err) {
+      if (this.transactions.length === 0) {
+        this.errorMessage = 'Gagal memuat riwayat transaksi.';
+      }
+    } finally {
+      this.isLoading = false;
+      this.cdr.detectChanges();
+    }
   }
 
   tampilkanDetail(tx: Transaction) {

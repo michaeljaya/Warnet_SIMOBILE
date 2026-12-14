@@ -77,15 +77,25 @@ export class PengaturanPage implements OnInit {
   async sinkronSekarang() {
     const loading = await this.loadingCtrl.create({ message: 'Menyinkronkan data dengan server...' });
     await loading.present();
-    const synced = await this.productService.sinkronkanAntreanDanCache();
-    await loading.dismiss();
+
+    let synced = 0;
+    let syncError = false;
+    try {
+      synced = await this.productService.sinkronkanAntreanDanCache();
+    } catch (err) {
+      syncError = true;
+    } finally {
+      await loading.dismiss();
+    }
 
     this.muatPreferensi();
     const alert = await this.alertCtrl.create({
-      header: 'Sinkronisasi Selesai',
-      message: synced > 0
-        ? `${synced} antrean offline berhasil dikirim dan cache produk diperbarui.`
-        : 'Cache produk lokal telah diperbarui dari server.',
+      header: syncError ? 'Sinkronisasi Gagal' : 'Sinkronisasi Selesai',
+      message: syncError
+        ? 'Gagal menyinkronkan data dengan server.'
+        : synced > 0
+          ? `${synced} antrean offline berhasil dikirim dan cache produk diperbarui.`
+          : 'Cache produk lokal telah diperbarui dari server.',
       buttons: ['OK']
     });
     await alert.present();
