@@ -10,20 +10,19 @@ import { Dexieservice } from '../services/dexie';
   standalone: false,
 })
 export class PengaturanPage implements OnInit {
-  modeGelap = false;
-  modeTerang = true;
-  lastSync: string = ''; //tampilkan timestamp sinkronisasi terakhir
+  modeMalam = false;
+  lastSync: string = ''; //tampilkan waktu sinkronisasi terakhir
 
   constructor(
-    private productService: ProductService, 
-    private dexieService: Dexieservice, 
-    private loadingCtrl: LoadingController, 
-    private alertCtrl: AlertController, 
-    private cdr: ChangeDetectorRef 
+    private productService: ProductService,
+    private dexieService: Dexieservice,
+    private loadingCtrl: LoadingController,
+    private alertCtrl: AlertController,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit() {
-    this.muatPreferensi(); 
+    this.muatPreferensi();
   }
 
   //sinkronkan status toggle tiap kali halaman dibuka
@@ -31,38 +30,50 @@ export class PengaturanPage implements OnInit {
     this.muatPreferensi();
   }
 
-  //baca status tema tersimpan dari Local Storage
+  //baca status tema dan waktu sinkron dari Local Storage
   muatPreferensi() {
     const savedDark = localStorage.getItem('simobile_dark_mode');
-    this.modeGelap = savedDark === 'true';
-    this.modeTerang = !this.modeGelap;
-    this.lastSync = localStorage.getItem('simobile_last_sync') || 'Belum pernah sinkron';
+    this.modeMalam = savedDark === 'true';
+    this.simpanTema();
+    this.lastSync = this.formatWaktuSync(localStorage.getItem('simobile_last_sync'));
     this.cdr.markForCheck();
   }
 
-  toggleGelap() {
-    this.modeGelap = !this.modeGelap;
-    this.modeTerang = !this.modeGelap;
-    this.simpanTema(); 
+  //ubah status mode malam saat toggle digeser
+  toggleModeMalam(event: any) {
+    this.modeMalam = Boolean(event?.detail?.checked);
+    this.simpanTema();
   }
 
-  toggleTerang() {
-    this.modeTerang = !this.modeTerang;
-    this.modeGelap = !this.modeTerang;
-    this.simpanTema(); 
-  }
-
-  //simpan preferensi tema ke Local Storage agar tidak hilang saat app ditutup
+  //simpan preferensi tema ke Local Storage (default mode terang)
   private simpanTema() {
-    localStorage.setItem('simobile_dark_mode', this.modeGelap ? 'true' : 'false');
-    if (this.modeGelap) {
+    localStorage.setItem('simobile_dark_mode', this.modeMalam ? 'true' : 'false');
+    if (this.modeMalam) {
       document.body.classList.add('dark');
     } else {
       document.body.classList.remove('dark');
     }
   }
 
-  //tombol sinkronisasi manual untuk mempermudah pengujian demo
+  //ubah format ISO untuk tanggal dan jam lokal agar mudah dibaca
+  private formatWaktuSync(isoString: string | null): string {
+    if (!isoString) {
+      return 'Belum pernah sinkron';
+    }
+    const date = new Date(isoString);
+    if (isNaN(date.getTime())) {
+      return 'Belum pernah sinkron';
+    }
+    return date.toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  //sinkronkan antrean offline dan perbarui cache dari server
   async sinkronSekarang() {
     const loading = await this.loadingCtrl.create({ message: 'Menyinkronkan data dengan server...' });
     await loading.present();
@@ -80,7 +91,7 @@ export class PengaturanPage implements OnInit {
     await alert.present();
   }
 
-  //tombol reset cache untuk menguji halaman fallback offline total saat demo
+  //kosongkan seluruh data cache di IndexedDB
   async hapusCache() {
     await this.dexieService.hapusSemuaCache();
     this.muatPreferensi();

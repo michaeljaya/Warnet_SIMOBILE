@@ -8,18 +8,12 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  <!--pengaturan mode gelap dan terang-->
+  <!--pengaturan mode malam (default mode terang)-->
   <ion-list>
     <ion-item>
-      <ion-icon name="moon" slot="start"></ion-icon>
-      <ion-label>Mode Gelap (Tersimpan di LocalStorage)</ion-label>
-      <ion-toggle [checked]="modeGelap" (ionChange)="toggleGelap()"></ion-toggle>
-    </ion-item>
-
-    <ion-item>
-      <ion-icon name="sunny" slot="start"></ion-icon>
-      <ion-label>Mode Terang</ion-label>
-      <ion-toggle [checked]="modeTerang" (ionChange)="toggleTerang()"></ion-toggle>
+      <ion-icon name="moon-outline" slot="start"></ion-icon>
+      <ion-label>Mode Malam</ion-label>
+      <ion-toggle [checked]="modeMalam" (ionChange)="toggleModeMalam($event)"></ion-toggle>
     </ion-item>
 
     <!--tampilkan waktu sinkronisasi terakhir-->
